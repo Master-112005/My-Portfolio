@@ -45,32 +45,64 @@ function RoleLine({ text }) {
       {text}
     </p>);
 }
-function useFitText(text) {
-    const ref = useRef(null);
+function useFitNames(primaryText, secondaryText) {
+    const blockRef = useRef(null);
+    const primaryRef = useRef(null);
+    const secondaryRef = useRef(null);
     useEffect(() => {
-        const element = ref.current;
-        if (!element) {
+        const block = blockRef.current;
+        if (!block) {
             return;
         }
         const fit = () => {
-            element.style.fontSize = "";
-            const computedSize = Number.parseFloat(window.getComputedStyle(element).fontSize);
-            if (!Number.isFinite(computedSize)) {
+            const elements = [primaryRef.current, secondaryRef.current].filter(Boolean);
+            if (!elements.length) {
                 return;
             }
-            let size = computedSize;
-            let guard = 160;
-            while (element.scrollWidth > element.clientWidth + 1 && size > 12 && guard > 0) {
-                size -= 1;
-                element.style.fontSize = `${size}px`;
-                guard -= 1;
+            elements.forEach((element) => {
+                element.style.fontSize = "";
+            });
+            const lines = elements
+                .map((element) => {
+                    const base = Number.parseFloat(window.getComputedStyle(element).fontSize) || 0;
+                    const natural = element.firstElementChild?.offsetWidth ?? 0;
+                    const available = element.clientWidth;
+                    const widthScale = natural && available ? Math.min(1, available / natural) : 1;
+                    return { element, base, natural, widthScale };
+                })
+                .filter((line) => line.base && line.natural);
+            if (!lines.length) {
+                return;
             }
+            const blockStyles = window.getComputedStyle(block);
+            const availableHeight =
+                block.clientHeight -
+                (Number.parseFloat(blockStyles.paddingTop) || 0) -
+                (Number.parseFloat(blockStyles.paddingBottom) || 0);
+            const naturalHeight = lines.reduce((total, line) => {
+                const lineStyles = window.getComputedStyle(line.element);
+                const lineHeight = Number.parseFloat(lineStyles.lineHeight) || line.base * 0.72;
+                const marginTop = Number.parseFloat(lineStyles.marginTop) || 0;
+                return total + lineHeight * line.widthScale + marginTop;
+            }, 0);
+            const heightScale = naturalHeight > 0
+                ? Math.min(1, Math.max(0.2, availableHeight / naturalHeight))
+                : 1;
+            lines.forEach((line) => {
+                const scale = Math.max(0.2, Math.min(line.widthScale, heightScale));
+                line.element.style.fontSize = `${(line.base * scale).toFixed(1)}px`;
+            });
         };
         fit();
+        const frame = window.requestAnimationFrame(fit);
         window.addEventListener("resize", fit);
-        return () => window.removeEventListener("resize", fit);
-    }, [text]);
-    return ref;
+        document.fonts?.ready.then(fit).catch(() => { });
+        return () => {
+            window.cancelAnimationFrame(frame);
+            window.removeEventListener("resize", fit);
+        };
+    }, [primaryText, secondaryText]);
+    return { blockRef, primaryRef, secondaryRef };
 }
 export default function IDCard({ profile }) {
     const { requestUnlock } = useEditMode();
@@ -88,8 +120,7 @@ export default function IDCard({ profile }) {
     const serialNumber = profile.idCard.serialNumber.trim();
     const primaryName = profile.idCard.primaryName.trim();
     const secondaryName = profile.idCard.secondaryName.trim();
-    const primaryNameRef = useFitText(primaryName);
-    const secondaryNameRef = useFitText(secondaryName);
+    const { blockRef: nameBlockRef, primaryRef: primaryNameRef, secondaryRef: secondaryNameRef } = useFitNames(primaryName, secondaryName);
     const roleLines = profile.idCard.frontRoleLines.map((line) => line.trim()).filter(Boolean);
     const backTitle = profile.idCard.backTitle.trim();
     const imageSrc = profile.profileImageSrc.trim();
@@ -234,22 +265,17 @@ export default function IDCard({ profile }) {
                 <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(255,255,255,0.96),transparent_48%)]"/>
                 <div className="absolute inset-0 bg-[linear-gradient(115deg,rgba(255,255,255,0.48),transparent_36%,rgba(0,0,0,0.06)_78%,rgba(255,255,255,0.18))]"/>
                 <div className="absolute left-1/2 top-0 h-[4.9rem] w-[2px] -translate-x-1/2 bg-[linear-gradient(180deg,rgba(9,9,9,0.72),rgba(9,9,9,0.08))]"/>
-                {serialNumber ? (<>
-                    <div className="absolute right-5 top-5 font-mono text-[0.8rem] tracking-[0.26em] text-black/52"># {serialNumber}</div>
-                    <div className="absolute right-4 top-[3.95rem] h-px w-24 bg-black/26"/>
-                  </>) : null}
-
                 <div className="absolute left-[3.6rem] top-[3.2rem] h-28 w-px rotate-[38deg] bg-black/38"/>
                 <div className="absolute left-[12.4rem] top-[3.4rem] h-20 w-px rotate-[38deg] bg-black/32"/>
                 <div className="absolute left-[13.2rem] top-[3.9rem] h-20 w-px rotate-[38deg] bg-black/32"/>
 
-                <div className="relative flex h-full flex-col px-6 py-5">
-                  <div className="relative z-10 pt-6">
+                <div className="relative h-full">
+                  <div ref={nameBlockRef} className="absolute inset-x-0 top-0 z-10 h-[25%] px-6 pt-3">
                     {primaryName ? (<p ref={primaryNameRef} className="whitespace-nowrap text-[4.45rem] leading-[0.72] tracking-[-0.08em] text-black/82 sm:text-[4.8rem]" style={{ fontFamily: '"Segoe Script", "Brush Script MT", cursive' }}>
-                        {primaryName}
+                        <span className="inline-block">{primaryName}</span>
                       </p>) : null}
-                    {secondaryName ? (<p ref={secondaryNameRef} className="ml-[5.5rem] mt-8 whitespace-nowrap text-[4.8rem] leading-[0.72] tracking-[-0.08em] text-black/78 sm:text-[5rem]" style={{ fontFamily: '"Segoe Script", "Brush Script MT", cursive' }}>
-                        {secondaryName}
+                    {secondaryName ? (<p ref={secondaryNameRef} className="ml-[5.5rem] mt-3 whitespace-nowrap text-[4.8rem] leading-[0.72] tracking-[-0.08em] text-black/78 sm:text-[5rem]" style={{ fontFamily: '"Segoe Script", "Brush Script MT", cursive' }}>
+                        <span className="inline-block">{secondaryName}</span>
                       </p>) : null}
                   </div>
 
@@ -257,12 +283,14 @@ export default function IDCard({ profile }) {
                       <Image src={imageSrc} alt={profile.profileImageAlt} fill priority sizes="(max-width: 640px) 280px, 320px" unoptimized={isInlineImage} className="object-cover object-left-top grayscale contrast-125 brightness-[0.92]"/>
                       <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(255,255,255,0.02)_0%,rgba(255,255,255,0)_22%,rgba(240,240,240,0.04)_36%,rgba(235,235,235,0.22)_100%)]"/>
                       <div className="absolute inset-y-0 right-0 w-14 bg-[linear-gradient(90deg,transparent,rgba(236,236,236,0.84))]"/>
+                      {serialNumber ? (<p className="absolute left-3 top-3 z-10 rounded-full border border-black/10 bg-white/90 px-2.5 py-1 font-mono text-[0.78rem] font-semibold tracking-[0.22em] text-black shadow-[0_2px_10px_rgba(0,0,0,0.2)] backdrop-blur-sm"># {serialNumber}</p>) : null}
                     </div>) : null}
 
-                  {roleLines.length ? (<div className="relative z-10 mt-auto flex justify-end">
+                  {!imageSrc && serialNumber ? (<p className="absolute left-6 top-[26%] z-10 font-mono text-[0.8rem] tracking-[0.26em] text-black"># {serialNumber}</p>) : null}
+
+                  {roleLines.length ? (<div className="absolute bottom-5 right-6 z-10 flex justify-end">
                       <div className="w-[6.6rem] pr-1 text-right">
-                        <p className="font-mono text-[1.4rem] tracking-[0.38em] text-black/64">ID</p>
-                        <div className="mt-4 space-y-3">
+                        <div className="space-y-3">
                           {roleLines.map((line) => (<RoleLine key={line} text={line}/>))}
                         </div>
                       </div>
