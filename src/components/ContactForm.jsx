@@ -63,7 +63,7 @@ export default function ContactForm() {
         <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr]">
           <div className="space-y-5">
             {isEditMode ? (<div className="flex flex-wrap items-center gap-3">
-                <EditButton section="contact" label="Edit contact"/>
+                <EditButton section="contact" itemId={data.contact.socialLinks[0]?.id} label="Edit contact"/>
                 <button type="button" onClick={() => openEditor("mailer")} className="edit-button">
                   <span aria-hidden="true">+</span>
                   <span>Edit mailer</span>

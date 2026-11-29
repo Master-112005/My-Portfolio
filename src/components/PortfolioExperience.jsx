@@ -4,7 +4,6 @@ import { motion } from "framer-motion";
 import { EditForms } from "@/components/EditForms";
 import { UnlockPanel } from "@/components/UnlockPanel";
 import ContactForm from "@/components/ContactForm";
-import Footer from "@/components/Footer";
 import CertificationsBlock from "@/components/CertificationsBlock";
 import HeroSection from "@/components/HeroSection";
 import SkillsBlock from "@/components/SkillsBlock";
@@ -49,7 +48,6 @@ export default function PortfolioExperience() {
         <SkillsBlock section={data.profile.skillsSection} skills={data.profile.skills}/>
         <CertificationsBlock section={data.profile.certificationsSection} items={data.profile.certifications}/>
         <ContactForm />
-        <Footer />
       </main>
 
       <UnlockPanel />

@@ -83,6 +83,26 @@ function normalizeCertifications(items, fallback) {
     })
         .filter((item) => Boolean(item));
 }
+function normalizeContactSocialLinks(links, fallback) {
+    if (!Array.isArray(links)) {
+        return fallback;
+    }
+    return links
+        .map((link, index) => {
+        if (!link || typeof link !== "object") {
+            return null;
+        }
+        return {
+            id: "id" in link && typeof link.id === "string" && link.id.trim()
+                ? link.id
+                : `contact-social-${index + 1}`,
+            label: "label" in link && typeof link.label === "string" ? link.label : "",
+            href: "href" in link && typeof link.href === "string" ? link.href : "",
+            handle: "handle" in link && typeof link.handle === "string" ? link.handle : "",
+        };
+    })
+        .filter((item) => Boolean(item));
+}
 function normalizeProjectImages(items) {
     if (!Array.isArray(items)) {
         return [];
@@ -507,16 +527,19 @@ const contact = {
     availability: "Available for full-time, freelance, and selective collaborations",
     socialLinks: [
         {
+            id: "contact-social-1",
             label: "GitHub",
             href: "https://github.com/",
             handle: "@rakesh",
         },
         {
+            id: "contact-social-2",
             label: "LinkedIn",
             href: "https://www.linkedin.com/",
             handle: "/in/rakesh",
         },
         {
+            id: "contact-social-3",
             label: "Portfolio Mail",
             href: "mailto:rakesh@example.com",
             handle: "Direct inbox",
@@ -529,28 +552,6 @@ const resume = {
     fileHref: "",
     updatedAt: "",
 };
-const footer = {
-    note: "Designed as an interactive narrative instead of a flat portfolio.",
-    quote: "Good software should feel engineered and directed.",
-    copyrightLabel: "2026 Rakesh Kumar",
-    links: [
-        {
-            label: "GitHub",
-            href: "https://github.com/",
-            handle: "@rakesh",
-        },
-        {
-            label: "LinkedIn",
-            href: "https://www.linkedin.com/",
-            handle: "/in/rakesh",
-        },
-        {
-            label: "Email",
-            href: "mailto:rakesh@example.com",
-            handle: "rakesh@example.com",
-        },
-    ],
-};
 export const defaultPortfolioData = {
     profile,
     timeline,
@@ -560,7 +561,6 @@ export const defaultPortfolioData = {
     workSection,
     contact,
     resume,
-    footer,
 };
 export function createPortfolioDataClone() {
     return monochromePortfolioData(JSON.parse(JSON.stringify(defaultPortfolioData)));
@@ -622,16 +622,11 @@ export function mergePortfolioData(partial) {
         contact: {
             ...base.contact,
             ...partial.contact,
-            socialLinks: partial.contact?.socialLinks ?? base.contact.socialLinks,
+            socialLinks: normalizeContactSocialLinks(partial.contact?.socialLinks, base.contact.socialLinks),
         },
         resume: {
             ...base.resume,
             ...partial.resume,
-        },
-        footer: {
-            ...base.footer,
-            ...partial.footer,
-            links: partial.footer?.links ?? base.footer.links,
         },
     });
 }

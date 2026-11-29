@@ -1,7 +1,14 @@
 "use client";
 import { motion } from "framer-motion";
-import { EditButton } from "@/components/EditMode";
+import { EditButton, useEditMode } from "@/components/EditMode";
+import { useSiteData } from "@/lib/site-context";
 export default function CertificationsBlock({ items, section }) {
+    const { appendCertification } = useSiteData();
+    const { isEditMode, openEditor } = useEditMode();
+    const handleAddCertification = async () => {
+        const certificate = await appendCertification();
+        openEditor("certifications", certificate.id);
+    };
     const visibleItems = items
         .map((item) => ({
         ...item,
@@ -16,6 +23,7 @@ export default function CertificationsBlock({ items, section }) {
         .filter((item) => item.title || item.issuer || item.credentialId)
         .sort((left, right) => left.order - right.order);
     const hasVisibleItems = visibleItems.length > 0;
+    const firstCertificationId = visibleItems[0]?.id ?? items[0]?.id ?? null;
     const title = section.title.trim() || "Certifications";
     return (<section id="certifications" className="section-shell">
       <div className="panel-surface-strong relative overflow-hidden rounded-[2.25rem] px-5 py-8 sm:px-8 sm:py-10 lg:px-10 lg:py-12">
@@ -25,7 +33,13 @@ export default function CertificationsBlock({ items, section }) {
 
         <div className="relative flex flex-wrap items-center justify-between gap-4">
           <h2 className="text-3xl font-semibold tracking-[-0.05em] text-[color:var(--text)] sm:text-4xl">{title}</h2>
-          <EditButton section="certifications" label="Edit certifications"/>
+          <div className="flex flex-wrap items-center gap-3">
+            <EditButton section="certifications" itemId={firstCertificationId} label="Edit certifications"/>
+            {isEditMode ? (<button type="button" onClick={() => void handleAddCertification()} className="edit-button">
+                <span aria-hidden="true">+</span>
+                <span>Add certificate</span>
+              </button>) : null}
+          </div>
         </div>
 
         <div className="mt-6 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
@@ -34,15 +48,15 @@ export default function CertificationsBlock({ items, section }) {
                 <div className="absolute -right-8 top-4 h-24 w-24 rounded-full blur-3xl" style={{ backgroundColor: `${item.accent}18` }}/>
 
                 <div className="relative flex h-full flex-col">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-11 w-11 items-center justify-center rounded-[1rem] border font-mono text-sm font-semibold uppercase tracking-[0.22em]" style={{
+                  <div className="flex items-start gap-3">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[1rem] border font-mono text-sm font-semibold uppercase tracking-[0.22em]" style={{
                 borderColor: `color-mix(in srgb, ${item.accent} 34%, transparent)`,
                 backgroundColor: `color-mix(in srgb, ${item.accent} 12%, transparent)`,
                 color: item.accent,
             }}>
                       {item.badge || "CT"}
                     </div>
-                    <div>
+                    <div className="min-w-0 flex-1">
                       <p className="font-mono text-[0.68rem] uppercase tracking-[0.26em] text-[color:var(--text-soft)]">
                         Certificate
                       </p>
@@ -50,6 +64,7 @@ export default function CertificationsBlock({ items, section }) {
                         {item.title}
                       </h3>
                     </div>
+                    <EditButton section="certifications" itemId={item.id} label="Edit"/>
                   </div>
 
                   <div className="mt-5 flex flex-1 flex-col gap-4">

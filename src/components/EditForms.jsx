@@ -37,7 +37,6 @@ const sectionGroups = [
             { section: "projects", label: "Projects" },
             { section: "work", label: "My work" },
             { section: "contact", label: "Contact" },
-            { section: "footer", label: "Footer" },
         ],
     },
     {
@@ -59,7 +58,6 @@ const titleMap = {
     contact: "Contact",
     resume: "Resume",
     mailer: "Email delivery",
-    footer: "Footer",
 };
 const sectionGroupLabel = {
     profile: "Identity",
@@ -69,7 +67,6 @@ const sectionGroupLabel = {
     projects: "Content",
     work: "Content",
     contact: "Content",
-    footer: "Content",
     resume: "Media",
     mailer: "Settings",
 };
@@ -105,44 +102,6 @@ function normalizeSkillDrafts(skills) {
         return {
             name,
             level: normalizeSkillLevel(item.level),
-        };
-    })
-        .filter((item) => Boolean(item));
-}
-function createCertificationDraft(item, index = 0) {
-    const title = item?.title ?? `Certification ${index + 1}`;
-    return {
-        id: item?.id ?? randomId(`certification-${index}`),
-        title,
-        issuer: item?.issuer ?? "",
-        issued: item?.issued ?? "",
-        credentialId: item?.credentialId ?? "",
-        href: item?.href ?? "",
-        accent: item?.accent ?? "#7a7a7a",
-        badge: ((item?.badge ?? title.slice(0, 2)) || "CT").slice(0, 2).toUpperCase(),
-    };
-}
-function buildCertificationDrafts(items) {
-    return items.length ? items.map((item, index) => createCertificationDraft(item, index)) : [];
-}
-function normalizeCertificationDrafts(items) {
-    return items
-        .map((item, index) => {
-        const title = item.title.trim();
-        const issuer = item.issuer.trim();
-        if (!title && !issuer) {
-            return null;
-        }
-        return {
-            id: item.id,
-            order: index,
-            title,
-            issuer,
-            issued: item.issued.trim(),
-            credentialId: item.credentialId.trim(),
-            href: item.href.trim(),
-            accent: (item.accent ?? "#7a7a7a").trim() || "#7a7a7a",
-            badge: item.badge.trim().slice(0, 2).toUpperCase(),
         };
     })
         .filter((item) => Boolean(item));
@@ -272,10 +231,22 @@ function buildFormState(editor, data) {
             return {
                 title: data.profile.skillsSection.title,
             };
-        case "certifications":
-            return {
-                title: data.profile.certificationsSection.title,
-            };
+        case "certifications": {
+            const item = data.profile.certifications.find((entry) => entry.id === editor.itemId);
+            return item
+                ? {
+                    title: data.profile.certificationsSection.title,
+                    certTitle: item.title,
+                    issuer: item.issuer,
+                    issued: item.issued,
+                    credentialId: item.credentialId,
+                    href: item.href,
+                    badge: item.badge,
+                }
+                : {
+                    title: data.profile.certificationsSection.title,
+                };
+        }
         case "education": {
             const item = data.education.find((entry) => entry.id === editor.itemId);
             return item
@@ -320,7 +291,8 @@ function buildFormState(editor, data) {
                 githubToken: "",
                 githubUsername: "",
             };
-        case "contact":
+        case "contact": {
+            const link = data.contact.socialLinks.find((entry) => entry.id === editor.itemId);
             return {
                 headline: data.contact.headline,
                 email: data.contact.email,
@@ -328,8 +300,11 @@ function buildFormState(editor, data) {
                 location: data.contact.location,
                 responseTime: data.contact.responseTime,
                 availability: data.contact.availability,
-                socialLinks: buildLinkDrafts(data.contact.socialLinks),
+                socialLabel: link?.label ?? "",
+                socialHref: link?.href ?? "",
+                socialHandle: link?.handle ?? "",
             };
+        }
         case "resume":
             return {
                 title: data.resume.title,
@@ -347,13 +322,6 @@ function buildFormState(editor, data) {
                 smtpSecure: "false",
                 smtpUser: "",
                 toEmail: "",
-            };
-        case "footer":
-            return {
-                note: data.footer.note,
-                quote: data.footer.quote,
-                copyrightLabel: data.footer.copyrightLabel,
-                links: buildLinkDrafts(data.footer.links),
             };
     }
 }
@@ -472,10 +440,9 @@ function ActionRepeater({ items, onChange }) {
 }
 export function EditForms() {
     const { closeEditor, editor, openEditor } = useEditMode();
-    const { appendEducationItem, appendProject, data, isSaving, deleteEducationItem, deleteProject, updateContact, updateResume, updateEducationItem, updateFooter, updateProfile, updateProject, updateProjectsSection, updateTimeline, updateWorkSection, } = useSiteData();
+    const { appendCertification, appendContactSocialLink, appendEducationItem, appendProject, data, isSaving, deleteCertificationItem, deleteContactSocialLink, deleteEducationItem, deleteProject, updateCertificationItem, updateContact, updateContactSocialLink, updateResume, updateEducationItem, updateProfile, updateProject, updateProjectsSection, updateTimeline, updateWorkSection, } = useSiteData();
     const [formState, setFormState] = useState({});
     const [skillDrafts, setSkillDrafts] = useState([]);
-    const [certificationDrafts, setCertificationDrafts] = useState([]);
     const [projectImagesDraft, setProjectImagesDraft] = useState([]);
     const [projectCustomSectionsDraft, setProjectCustomSectionsDraft] = useState([]);
     const [isProcessingProfileImage, setIsProcessingProfileImage] = useState(false);
@@ -496,7 +463,6 @@ export function EditForms() {
         if (!editor) {
             setFormState({});
             setSkillDrafts([]);
-            setCertificationDrafts([]);
             setProjectImagesDraft([]);
             setProjectCustomSectionsDraft([]);
             setIsProcessingProfileImage(false);
@@ -517,7 +483,6 @@ export function EditForms() {
         }
         setFormState(buildFormState(editor, data));
         setSkillDrafts(editor.section === "skills" ? buildSkillDrafts(data.profile.skills) : []);
-        setCertificationDrafts(editor.section === "certifications" ? buildCertificationDrafts(data.profile.certifications) : []);
         setProjectImagesDraft(editor.section === "projects"
             ? buildProjectImageDrafts(data.projects.find((entry) => entry.id === editor.itemId)?.images ?? [])
             : []);
@@ -615,11 +580,19 @@ export function EditForms() {
     const selectedEducation = editor.section === "education"
         ? data.education.find((entry) => entry.id === editor.itemId) ?? null
         : null;
+    const selectedCertification = editor.section === "certifications"
+        ? data.profile.certifications.find((entry) => entry.id === editor.itemId) ?? null
+        : null;
+    const selectedContactSocialLink = editor.section === "contact"
+        ? data.contact.socialLinks.find((entry) => entry.id === editor.itemId) ?? null
+        : null;
     const go = (section, itemId) => {
         const sameSection = editor.section === section;
         const nextItemId = itemId
             ?? (sameSection ? editor.itemId : undefined)
             ?? (section === "education" ? data.education[0]?.id : undefined)
+            ?? (section === "certifications" ? data.profile.certifications[0]?.id : undefined)
+            ?? (section === "contact" ? data.contact.socialLinks[0]?.id : undefined)
             ?? (section === "projects" ? data.projects[0]?.id : undefined);
         if (sameSection && (editor.itemId ?? null) === (nextItemId ?? null)) {
             return;
@@ -672,20 +645,6 @@ export function EditForms() {
     };
     const deleteSkill = (id) => {
         setSkillDrafts((current) => current.filter((item) => item.id !== id));
-    };
-    const updateCertificationDraft = (id, key, value) => {
-        setCertificationDrafts((current) => current.map((item) => item.id === id
-            ? {
-                ...item,
-                [key]: key === "badge" ? value.toUpperCase().slice(0, 2) : value,
-            }
-            : item));
-    };
-    const addCertification = () => {
-        setCertificationDrafts((current) => [...current, createCertificationDraft(undefined, current.length)]);
-    };
-    const deleteCertification = (id) => {
-        setCertificationDrafts((current) => current.filter((item) => item.id !== id));
     };
     const updateProjectImageDraft = (id, key, value) => {
         setProjectImagesDraft((current) => current.map((image) => image.id === id
@@ -813,6 +772,14 @@ export function EditForms() {
             setIsUploadingResume(false);
         }
     };
+    const handleAddContactSocialLink = async () => {
+        const link = await appendContactSocialLink();
+        openEditor("contact", link.id);
+    };
+    const handleAddCertification = async () => {
+        const item = await appendCertification();
+        openEditor("certifications", item.id);
+    };
     const handleAddStage = async () => {
         const item = await appendEducationItem();
         openEditor("education", item.id);
@@ -857,15 +824,28 @@ export function EditForms() {
                     skills: normalizeSkillDrafts(skillDrafts),
                 });
                 break;
-            case "certifications":
+            case "certifications": {
                 await updateProfile({
                     ...data.profile,
                     certificationsSection: {
                         title: formState.title.trim(),
                     },
-                    certifications: normalizeCertificationDrafts(certificationDrafts),
+                });
+                const item = data.profile.certifications.find((entry) => entry.id === editor.itemId);
+                if (!item) {
+                    break;
+                }
+                await updateCertificationItem({
+                    ...item,
+                    title: formState.certTitle.trim(),
+                    issuer: formState.issuer.trim(),
+                    issued: formState.issued.trim(),
+                    credentialId: formState.credentialId.trim(),
+                    href: formState.href.trim(),
+                    badge: formState.badge.trim().slice(0, 2).toUpperCase(),
                 });
                 break;
+            }
             case "education": {
                 await updateTimeline({
                     title: formState.journeyTitle.trim(),
@@ -938,7 +918,7 @@ export function EditForms() {
                 }
                 return;
             }
-            case "contact":
+            case "contact": {
                 await updateContact({
                     ...data.contact,
                     headline: formState.headline.trim(),
@@ -947,9 +927,19 @@ export function EditForms() {
                     location: formState.location.trim(),
                     responseTime: formState.responseTime.trim(),
                     availability: formState.availability.trim(),
-                    socialLinks: normalizeLinkDrafts(formState.socialLinks),
+                });
+                const link = data.contact.socialLinks.find((entry) => entry.id === editor.itemId);
+                if (!link) {
+                    break;
+                }
+                await updateContactSocialLink({
+                    ...link,
+                    label: formState.socialLabel.trim(),
+                    href: formState.socialHref.trim(),
+                    handle: formState.socialHandle.trim(),
                 });
                 break;
+            }
             case "resume":
                 await updateResume({
                     ...data.resume,
@@ -985,15 +975,6 @@ export function EditForms() {
                 }
                 return;
             }
-            case "footer":
-                await updateFooter({
-                    ...data.footer,
-                    note: formState.note.trim(),
-                    quote: formState.quote.trim(),
-                    copyrightLabel: formState.copyrightLabel.trim(),
-                    links: normalizeLinkDrafts(formState.links),
-                });
-                break;
         }
         closeEditor();
     };
@@ -1021,6 +1002,32 @@ export function EditForms() {
                 return;
             }
             await deleteProject(item.id);
+            closeEditor();
+            return;
+        }
+        if (editor.section === "certifications") {
+            const item = data.profile.certifications.find((entry) => entry.id === editor.itemId);
+            if (!item) {
+                closeEditor();
+                return;
+            }
+            if (!window.confirm(`Delete "${item.title.trim() || "this certificate"}"?`)) {
+                return;
+            }
+            await deleteCertificationItem(item.id);
+            closeEditor();
+            return;
+        }
+        if (editor.section === "contact") {
+            const link = data.contact.socialLinks.find((entry) => entry.id === editor.itemId);
+            if (!link) {
+                closeEditor();
+                return;
+            }
+            if (!window.confirm(`Delete "${link.label.trim() || "this social link"}"?`)) {
+                return;
+            }
+            await deleteContactSocialLink(link.id);
             closeEditor();
         }
     };
@@ -1053,7 +1060,9 @@ export function EditForms() {
                                     ? "Saving..."
                                     : "Save changes";
     const canDelete = (editor.section === "education" && Boolean(selectedEducation)) ||
-        (editor.section === "projects" && Boolean(selectedProject));
+        (editor.section === "projects" && Boolean(selectedProject)) ||
+        (editor.section === "certifications" && Boolean(selectedCertification)) ||
+        (editor.section === "contact" && Boolean(selectedContactSocialLink));
     return (<AnimatePresence>
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[75] flex items-stretch justify-center bg-neutral-950/60 backdrop-blur-sm sm:items-center sm:p-4 lg:p-6">
         <motion.div initial={{ opacity: 0, y: 24, scale: 0.99 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 16, scale: 0.99 }} className="panel-surface-strong flex h-[100dvh] w-full max-w-6xl overflow-hidden sm:h-[min(92vh,60rem)] sm:rounded-[2rem]">
@@ -1202,35 +1211,33 @@ export function EditForms() {
                       <Field label="Title" value={formState.title} onChange={(value) => setValue("title", value)}/>
                     </EditorCard>
 
-                    <EditorCard title="Certificates" description="Manage each certificate card." action={<button type="button" onClick={addCertification} className="edit-button">
+                    <EditorCard title="Certificates" description="Pick a certificate to edit, or add a new one." action={<button type="button" onClick={() => void handleAddCertification()} className="edit-button">
                           <span aria-hidden="true">+</span>
                           <span>Add certificate</span>
                         </button>}>
-                      <div className="space-y-4">
-                        {certificationDrafts.length ? (certificationDrafts.map((item, index) => (<div key={item.id} className="rounded-[1.2rem] border border-[color:var(--line)] bg-[color:var(--surface)]/40 p-4">
-                              <div className="flex flex-wrap items-center justify-between gap-3">
-                                <div>
-                                  <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[color:var(--text-soft)]">
-                                    Certificate {String(index + 1).padStart(2, "0")}
-                                  </p>
-                                  <p className="mt-0.5 text-sm font-medium text-[color:var(--text)]">
-                                    {item.title.trim() || "Untitled certificate"}
-                                  </p>
-                                </div>
-                                <RemoveButton onClick={() => deleteCertification(item.id)}>Delete certificate</RemoveButton>
-                              </div>
-
-                              <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                                <Field label="Title" value={item.title} onChange={(value) => updateCertificationDraft(item.id, "title", value)}/>
-                                <Field label="Issuer" value={item.issuer} onChange={(value) => updateCertificationDraft(item.id, "issuer", value)}/>
-                                <Field label="Issued" value={item.issued} onChange={(value) => updateCertificationDraft(item.id, "issued", value)} placeholder="2025"/>
-                                <Field label="Credential ID" value={item.credentialId} onChange={(value) => updateCertificationDraft(item.id, "credentialId", value)} placeholder="AZ-900"/>
-                                <Field label="Badge" hint="2 characters" value={item.badge} onChange={(value) => updateCertificationDraft(item.id, "badge", value)} placeholder="AZ"/>
-                                <Field className="sm:col-span-2" label="Certificate URL" value={item.href} onChange={(value) => updateCertificationDraft(item.id, "href", value)} placeholder="https://..."/>
-                              </div>
-                            </div>))) : (<EmptyNote>No certifications yet. Add one to show a card.</EmptyNote>)}
+                      <div className="flex flex-wrap gap-2">
+                        {data.profile.certifications.length ? (data.profile.certifications.map((certificate) => {
+                    const active = editor.itemId === certificate.id;
+                    return (<button key={certificate.id} type="button" onClick={() => go("certifications", certificate.id)} className={`flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition ${active
+                            ? "border-[color:var(--accent)] bg-[color:var(--accent-soft)] text-[color:var(--text)]"
+                            : "border-[color:var(--line)] text-[color:var(--text-soft)] hover:bg-[color:var(--accent-soft)] hover:text-[color:var(--text)]"}`}>
+                              <span className="font-mono">{certificate.badge.trim().slice(0, 2).toUpperCase() || "CT"}</span>
+                              <span>{certificate.title.trim() || "Untitled certificate"}</span>
+                            </button>);
+                })) : (<EmptyNote>No certifications yet. Add one to show a card.</EmptyNote>)}
                       </div>
                     </EditorCard>
+
+                    {selectedCertification ? (<EditorCard title="Certificate details">
+                        <div className="grid gap-4 sm:grid-cols-2">
+                          <Field label="Title" value={formState.certTitle} onChange={(value) => setValue("certTitle", value)}/>
+                          <Field label="Issuer" value={formState.issuer} onChange={(value) => setValue("issuer", value)}/>
+                          <Field label="Issued" value={formState.issued} onChange={(value) => setValue("issued", value)} placeholder="2025"/>
+                          <Field label="Credential ID" value={formState.credentialId} onChange={(value) => setValue("credentialId", value)} placeholder="AZ-900"/>
+                          <Field label="Badge" hint="2 characters" value={formState.badge} onChange={(value) => setValue("badge", value.toUpperCase().slice(0, 2))} placeholder="AZ"/>
+                          <Field className="sm:col-span-2" label="Certificate URL" value={formState.href} onChange={(value) => setValue("href", value)} placeholder="https://..."/>
+                        </div>
+                      </EditorCard>) : (<EmptyNote>Select a certificate above to edit its details.</EmptyNote>)}
                   </>) : null}
 
                 {editor.section === "education" ? (<>
@@ -1369,7 +1376,7 @@ export function EditForms() {
                   </>) : null}
 
                 {editor.section === "contact" ? (<>
-                    <EditorCard title="Contact details" description="Shown in the contact section and footer cards.">
+                    <EditorCard title="Contact details" description="Shown in the contact section.">
                       <div className="grid gap-4 sm:grid-cols-2">
                         <Field className="sm:col-span-2" label="Headline" value={formState.headline} onChange={(value) => setValue("headline", value)} multiline/>
                         <Field label="Email" value={formState.email} onChange={(value) => setValue("email", value)}/>
@@ -1380,9 +1387,29 @@ export function EditForms() {
                       </div>
                     </EditorCard>
 
-                    <EditorCard title="Social links">
-                      <LinkRepeater items={formState.socialLinks ?? []} onChange={(items) => setValue("socialLinks", items)} addLabel="Add social link"/>
+                    <EditorCard title="Social links" description="Pick a link to edit, or add a new one." action={<button type="button" onClick={() => void handleAddContactSocialLink()} className="edit-button">
+                          <span aria-hidden="true">+</span>
+                          <span>Add social link</span>
+                        </button>}>
+                      <div className="flex flex-wrap gap-2">
+                        {data.contact.socialLinks.length ? (data.contact.socialLinks.map((link) => {
+                    const active = editor.itemId === link.id;
+                    return (<button key={link.id} type="button" onClick={() => go("contact", link.id)} className={`flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition ${active
+                            ? "border-[color:var(--accent)] bg-[color:var(--accent-soft)] text-[color:var(--text)]"
+                            : "border-[color:var(--line)] text-[color:var(--text-soft)] hover:bg-[color:var(--accent-soft)] hover:text-[color:var(--text)]"}`}>
+                              <span>{link.label.trim() || "Untitled link"}</span>
+                            </button>);
+                })) : (<EmptyNote>No social links yet. Add one to show it.</EmptyNote>)}
+                      </div>
                     </EditorCard>
+
+                    {selectedContactSocialLink ? (<EditorCard title="Link details">
+                        <div className="grid gap-4 sm:grid-cols-2">
+                          <Field label="Label" value={formState.socialLabel} onChange={(value) => setValue("socialLabel", value)} placeholder="GitHub"/>
+                          <Field label="Handle" value={formState.socialHandle} onChange={(value) => setValue("socialHandle", value)} placeholder="@username"/>
+                          <Field className="sm:col-span-2" label="URL" value={formState.socialHref} onChange={(value) => setValue("socialHref", value)} placeholder="https://..."/>
+                        </div>
+                      </EditorCard>) : (<EmptyNote>Select a social link above to edit its details.</EmptyNote>)}
 
                     <EditorCard title="Email delivery" description="Where contact form messages are delivered." action={<button type="button" onClick={() => go("mailer")} className="edit-button">
                           <span aria-hidden="true">+</span>
@@ -1502,27 +1529,13 @@ export function EditForms() {
                         </div>) : null}
                     </EditorCard>
                   </>) : null}
-
-                {editor.section === "footer" ? (<>
-                    <EditorCard title="Footer copy">
-                      <div className="grid gap-4">
-                        <Field label="Quote" value={formState.quote} onChange={(value) => setValue("quote", value)}/>
-                        <Field label="Note" value={formState.note} onChange={(value) => setValue("note", value)} multiline/>
-                        <Field label="Copyright" value={formState.copyrightLabel} onChange={(value) => setValue("copyrightLabel", value)}/>
-                      </div>
-                    </EditorCard>
-
-                    <EditorCard title="Footer links">
-                      <LinkRepeater items={formState.links ?? []} onChange={(items) => setValue("links", items)} addLabel="Add footer link" withHandle={false}/>
-                    </EditorCard>
-                  </>) : null}
               </div>
             </div>
 
             <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[color:var(--line)] px-5 py-4 sm:px-7">
               <div>
                 {canDelete ? (<RemoveButton onClick={() => void handleDelete()}>
-                    {editor.section === "education" ? "Delete stage" : "Delete project"}
+                    {editor.section === "education" ? "Delete stage" : editor.section === "certifications" ? "Delete certificate" : editor.section === "contact" ? "Delete link" : "Delete project"}
                   </RemoveButton>) : (<span className="text-xs text-[color:var(--text-soft)]">
                     Changes are saved to your portfolio data.
                   </span>)}

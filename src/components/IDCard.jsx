@@ -7,6 +7,71 @@ import { clampMotionValue, createBadgeSwingImpulse, hangingBadgePhysics } from "
 const RAD_TO_DEG = 57.2958;
 const BASE_TILT_X = 2;
 const BASE_TILT_Y = -7;
+function RoleLine({ text }) {
+    const ref = useRef(null);
+    useEffect(() => {
+        const element = ref.current;
+        if (!element) {
+            return;
+        }
+        const fit = () => {
+            element.style.fontSize = "";
+            const computed = window.getComputedStyle(element);
+            const fontSize = Number.parseFloat(computed.fontSize);
+            const available = element.clientWidth;
+            if (!Number.isFinite(fontSize) || !available) {
+                return;
+            }
+            const context = document.createElement("canvas").getContext("2d");
+            if (!context) {
+                return;
+            }
+            context.font = `${computed.fontWeight} ${computed.fontSize} ${computed.fontFamily}`;
+            const letterSpacing = Number.parseFloat(computed.letterSpacing);
+            const spacing = Number.isFinite(letterSpacing) ? letterSpacing : 0;
+            const widestWord = text
+                .split(/\s+/)
+                .reduce((widest, word) => Math.max(widest, context.measureText(word).width + spacing * word.length), 0);
+            if (widestWord > available) {
+                const scaled = Math.max(7, Math.floor((fontSize * available * 0.96) / widestWord));
+                element.style.fontSize = `${scaled}px`;
+            }
+        };
+        fit();
+        window.addEventListener("resize", fit);
+        return () => window.removeEventListener("resize", fit);
+    }, [text]);
+    return (<p ref={ref} className="font-mono uppercase leading-[1.6] tracking-[0.28em] text-black">
+      {text}
+    </p>);
+}
+function useFitText(text) {
+    const ref = useRef(null);
+    useEffect(() => {
+        const element = ref.current;
+        if (!element) {
+            return;
+        }
+        const fit = () => {
+            element.style.fontSize = "";
+            const computedSize = Number.parseFloat(window.getComputedStyle(element).fontSize);
+            if (!Number.isFinite(computedSize)) {
+                return;
+            }
+            let size = computedSize;
+            let guard = 160;
+            while (element.scrollWidth > element.clientWidth + 1 && size > 12 && guard > 0) {
+                size -= 1;
+                element.style.fontSize = `${size}px`;
+                guard -= 1;
+            }
+        };
+        fit();
+        window.addEventListener("resize", fit);
+        return () => window.removeEventListener("resize", fit);
+    }, [text]);
+    return ref;
+}
 export default function IDCard({ profile }) {
     const { requestUnlock } = useEditMode();
     const cardRef = useRef(null);
@@ -23,6 +88,8 @@ export default function IDCard({ profile }) {
     const serialNumber = profile.idCard.serialNumber.trim();
     const primaryName = profile.idCard.primaryName.trim();
     const secondaryName = profile.idCard.secondaryName.trim();
+    const primaryNameRef = useFitText(primaryName);
+    const secondaryNameRef = useFitText(secondaryName);
     const roleLines = profile.idCard.frontRoleLines.map((line) => line.trim()).filter(Boolean);
     const backTitle = profile.idCard.backTitle.trim();
     const imageSrc = profile.profileImageSrc.trim();
@@ -178,10 +245,10 @@ export default function IDCard({ profile }) {
 
                 <div className="relative flex h-full flex-col px-6 py-5">
                   <div className="relative z-10 pt-6">
-                    {primaryName ? (<p className="text-[4.45rem] leading-[0.72] tracking-[-0.08em] text-black/82 sm:text-[4.8rem]" style={{ fontFamily: '"Segoe Script", "Brush Script MT", cursive' }}>
+                    {primaryName ? (<p ref={primaryNameRef} className="whitespace-nowrap text-[4.45rem] leading-[0.72] tracking-[-0.08em] text-black/82 sm:text-[4.8rem]" style={{ fontFamily: '"Segoe Script", "Brush Script MT", cursive' }}>
                         {primaryName}
                       </p>) : null}
-                    {secondaryName ? (<p className="ml-[5.5rem] mt-8 text-[4.8rem] leading-[0.72] tracking-[-0.08em] text-black/78 sm:text-[5rem]" style={{ fontFamily: '"Segoe Script", "Brush Script MT", cursive' }}>
+                    {secondaryName ? (<p ref={secondaryNameRef} className="ml-[5.5rem] mt-8 whitespace-nowrap text-[4.8rem] leading-[0.72] tracking-[-0.08em] text-black/78 sm:text-[5rem]" style={{ fontFamily: '"Segoe Script", "Brush Script MT", cursive' }}>
                         {secondaryName}
                       </p>) : null}
                   </div>
@@ -193,10 +260,10 @@ export default function IDCard({ profile }) {
                     </div>) : null}
 
                   {roleLines.length ? (<div className="relative z-10 mt-auto flex justify-end">
-                      <div className="w-[5.7rem] pr-1 text-right">
+                      <div className="w-[6.6rem] pr-1 text-right">
                         <p className="font-mono text-[1.4rem] tracking-[0.38em] text-black/64">ID</p>
-                        <div className="mt-4 space-y-3 font-mono text-[1rem] uppercase tracking-[0.28em] text-black/68">
-                          {roleLines.map((line) => (<p key={line}>{line}</p>))}
+                        <div className="mt-4 space-y-3">
+                          {roleLines.map((line) => (<RoleLine key={line} text={line}/>))}
                         </div>
                       </div>
                     </div>) : null}

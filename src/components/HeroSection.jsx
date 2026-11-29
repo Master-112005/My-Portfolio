@@ -39,7 +39,7 @@ export default function HeroSection() {
                 </p>) : null}
             </motion.div>
 
-            {heroActions.length ? (<motion.div variants={fadeUpVariant} className="flex flex-wrap gap-3">
+            {!isEditMode && heroActions.length ? (<motion.div variants={fadeUpVariant} className="flex flex-wrap gap-3">
                 {heroActions.map((action) => (<Link key={`${action.label}-${action.href}`} href={action.href} className={`${action.variant === "primary" ? "btn-primary" : "btn-secondary"} px-5 py-3 text-sm`}>
                   {action.label}
                 </Link>))}

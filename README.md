@@ -65,7 +65,6 @@ The document stores the complete portfolio structure:
 - `education`
 - `projects`
 - `contact`
-- `footer`
 
 Contact form submissions are stored separately in:
 

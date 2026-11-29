@@ -37,6 +37,27 @@ function createProjectItem(order) {
         customSections: [],
     };
 }
+function createCertificationItem(order) {
+    return {
+        id: `certification-${Date.now()}`,
+        order,
+        title: "New Certificate",
+        issuer: "Add issuer",
+        issued: "Add date",
+        credentialId: "Add ID",
+        href: "",
+        accent: "#7a7a7a",
+        badge: "CT",
+    };
+}
+function createContactSocialLink() {
+    return {
+        id: `contact-social-${Date.now()}`,
+        label: "New link",
+        href: "https://",
+        handle: "",
+    };
+}
 export function SiteDataProvider({ children }) {
     const [data, setData] = useState(createPortfolioDataClone());
     const [isLoading, setIsLoading] = useState(true);
@@ -162,6 +183,42 @@ export function SiteDataProvider({ children }) {
             })),
         }));
     };
+    const updateCertificationItem = async (item) => {
+        await commit((current) => ({
+            ...current,
+            profile: {
+                ...current.profile,
+                certifications: current.profile.certifications
+                    .map((entry) => (entry.id === item.id ? item : entry))
+                    .sort((left, right) => left.order - right.order),
+            },
+        }));
+    };
+    const appendCertification = async () => {
+        const newItem = createCertificationItem(dataRef.current.profile.certifications.length);
+        await commit((current) => ({
+            ...current,
+            profile: {
+                ...current.profile,
+                certifications: [...current.profile.certifications, newItem],
+            },
+        }));
+        return newItem;
+    };
+    const deleteCertificationItem = async (itemId) => {
+        await commit((current) => ({
+            ...current,
+            profile: {
+                ...current.profile,
+                certifications: current.profile.certifications
+                    .filter((entry) => entry.id !== itemId)
+                    .map((entry, index) => ({
+                    ...entry,
+                    order: index,
+                })),
+            },
+        }));
+    };
     const updateProject = async (project) => {
         await commit((current) => ({
             ...current,
@@ -207,16 +264,39 @@ export function SiteDataProvider({ children }) {
             contact,
         }));
     };
+    const updateContactSocialLink = async (link) => {
+        await commit((current) => ({
+            ...current,
+            contact: {
+                ...current.contact,
+                socialLinks: current.contact.socialLinks.map((entry) => (entry.id === link.id ? link : entry)),
+            },
+        }));
+    };
+    const appendContactSocialLink = async () => {
+        const newLink = createContactSocialLink();
+        await commit((current) => ({
+            ...current,
+            contact: {
+                ...current.contact,
+                socialLinks: [...current.contact.socialLinks, newLink],
+            },
+        }));
+        return newLink;
+    };
+    const deleteContactSocialLink = async (linkId) => {
+        await commit((current) => ({
+            ...current,
+            contact: {
+                ...current.contact,
+                socialLinks: current.contact.socialLinks.filter((entry) => entry.id !== linkId),
+            },
+        }));
+    };
     const updateResume = async (resume) => {
         await commit((current) => ({
             ...current,
             resume,
-        }));
-    };
-    const updateFooter = async (footer) => {
-        await commit((current) => ({
-            ...current,
-            footer,
         }));
     };
     const submitMessage = async (message) => {
@@ -233,14 +313,19 @@ export function SiteDataProvider({ children }) {
             updateEducationItem,
             appendEducationItem,
             deleteEducationItem,
+            updateCertificationItem,
+            appendCertification,
+            deleteCertificationItem,
             updateProjectsSection,
             updateProject,
             appendProject,
             deleteProject,
             updateWorkSection,
             updateContact,
+            updateContactSocialLink,
+            appendContactSocialLink,
+            deleteContactSocialLink,
             updateResume,
-            updateFooter,
             submitMessage,
             getViewCount,
             recordView,
