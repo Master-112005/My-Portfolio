@@ -264,17 +264,17 @@ export default function IDCard({ profile }) {
               <div className="absolute inset-0 overflow-hidden rounded-[1.45rem] border border-black/10 bg-[linear-gradient(180deg,#f3f3f3_0%,#ececec_46%,#d9d9d9_100%)] text-[#141414] shadow-[0_34px_70px_rgba(0,0,0,0.22)] [backface-visibility:hidden]">
                 <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(255,255,255,0.96),transparent_48%)]"/>
                 <div className="absolute inset-0 bg-[linear-gradient(115deg,rgba(255,255,255,0.48),transparent_36%,rgba(0,0,0,0.06)_78%,rgba(255,255,255,0.18))]"/>
-                <div className="absolute left-1/2 top-0 h-[4.9rem] w-[2px] -translate-x-1/2 bg-[linear-gradient(180deg,rgba(9,9,9,0.72),rgba(9,9,9,0.08))]"/>
+                <div className="absolute left-1/2 top-0 h-[2rem] w-[2px] -translate-x-1/2 bg-[linear-gradient(180deg,rgba(9,9,9,0.72),rgba(9,9,9,0.08))]"/>
                 <div className="absolute left-[3.6rem] top-[3.2rem] h-28 w-px rotate-[38deg] bg-black/38"/>
                 <div className="absolute left-[12.4rem] top-[3.4rem] h-20 w-px rotate-[38deg] bg-black/32"/>
                 <div className="absolute left-[13.2rem] top-[3.9rem] h-20 w-px rotate-[38deg] bg-black/32"/>
 
                 <div className="relative h-full">
-                  <div ref={nameBlockRef} className="absolute inset-x-0 top-0 z-10 h-[25%] px-6 pt-3">
-                    {primaryName ? (<p ref={primaryNameRef} className="whitespace-nowrap text-[4.45rem] leading-[0.72] tracking-[-0.08em] text-black/82 sm:text-[4.8rem]" style={{ fontFamily: '"Segoe Script", "Brush Script MT", cursive' }}>
+                  <div ref={nameBlockRef} className="absolute inset-x-0 top-0 z-10 flex h-[26%] flex-col justify-end px-4 pb-1 pt-8">
+                    {primaryName ? (<p ref={primaryNameRef} className="whitespace-nowrap text-left text-[4.45rem] leading-[0.72] tracking-[-0.08em] text-black/82 sm:text-[4.8rem]" style={{ fontFamily: '"Segoe Script", "Brush Script MT", cursive' }}>
                         <span className="inline-block">{primaryName}</span>
                       </p>) : null}
-                    {secondaryName ? (<p ref={secondaryNameRef} className="ml-[5.5rem] mt-3 whitespace-nowrap text-[4.8rem] leading-[0.72] tracking-[-0.08em] text-black/78 sm:text-[5rem]" style={{ fontFamily: '"Segoe Script", "Brush Script MT", cursive' }}>
+                    {secondaryName ? (<p ref={secondaryNameRef} className="mt-3 whitespace-nowrap text-left text-[4.8rem] leading-[0.72] tracking-[-0.08em] text-black/78 sm:text-[5rem]" style={{ fontFamily: '"Segoe Script", "Brush Script MT", cursive' }}>
                         <span className="inline-block">{secondaryName}</span>
                       </p>) : null}
                   </div>
@@ -286,7 +286,7 @@ export default function IDCard({ profile }) {
                       {serialNumber ? (<p className="absolute left-3 top-3 z-10 rounded-full border border-black/10 bg-white/90 px-2.5 py-1 font-mono text-[0.78rem] font-semibold tracking-[0.22em] text-black shadow-[0_2px_10px_rgba(0,0,0,0.2)] backdrop-blur-sm"># {serialNumber}</p>) : null}
                     </div>) : null}
 
-                  {!imageSrc && serialNumber ? (<p className="absolute left-6 top-[26%] z-10 font-mono text-[0.8rem] tracking-[0.26em] text-black"># {serialNumber}</p>) : null}
+                  {!imageSrc && serialNumber ? (<p className="absolute left-6 top-[28%] z-10 font-mono text-[0.8rem] tracking-[0.26em] text-black"># {serialNumber}</p>) : null}
 
                   {roleLines.length ? (<div className="absolute bottom-5 right-6 z-10 flex justify-end">
                       <div className="w-[6.6rem] pr-1 text-right">
