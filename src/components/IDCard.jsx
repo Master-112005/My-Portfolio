@@ -1,6 +1,6 @@
 "use client";
 import Image from "next/image";
-import { animate, motion, useAnimationFrame, useMotionValue, useSpring, useTransform } from "framer-motion";
+import { animate, motion, useAnimationFrame, useDragControls, useMotionValue, useSpring, useTransform } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import { useEditMode } from "@/components/EditMode";
 import { clampMotionValue, hangingBadgePhysics } from "@/lib/animations";
@@ -109,9 +109,10 @@ function useFitNames(primaryText, secondaryText) {
     return { blockRef, primaryRef, secondaryRef };
 }
 export default function IDCard({ profile }) {
-    const { requestUnlock } = useEditMode();
+    const { disableEditMode, disarmEditMode, enableEditMode, isEditMode, isUnlockArmed, requestUnlock } = useEditMode();
     const cardRef = useRef(null);
     const draggingRef = useRef(false);
+    const dragControls = useDragControls();
     const ignoreClickRef = useRef(false);
     const settleControlsRef = useRef(null);
     const swingStateRef = useRef({
@@ -145,6 +146,18 @@ export default function IDCard({ profile }) {
     const shadowScaleX = useTransform(() => 1 + Math.abs(pullX.get()) * 0.0011 + Math.max(0, pullY.get()) * 0.0003);
     const shadowScaleY = useTransform(() => 1 + Math.max(0, pullY.get()) * 0.00018);
     const shadowOpacity = useTransform(() => clampMotionValue(0.14 + (Math.abs(pullX.get()) + Math.max(0, pullY.get())) * 0.00055, 0.14, 0.3));
+    const unlockSwitchOn = isEditMode || isUnlockArmed;
+    const handleUnlockSwitch = () => {
+        if (isEditMode) {
+            void disableEditMode();
+            return;
+        }
+        if (isUnlockArmed) {
+            disarmEditMode();
+            return;
+        }
+        requestUnlock();
+    };
     const resetTilt = () => {
         tiltX.set(BASE_TILT_X);
         tiltY.set(BASE_TILT_Y);
@@ -221,7 +234,12 @@ export default function IDCard({ profile }) {
 
         {/* Badge hangs from that point and is dragged in any direction. */}
         <div className="absolute inset-x-0 top-[8rem] z-30 flex justify-center">
-          <motion.div drag dragConstraints={{ left: -110, right: 110, top: 0, bottom: hangingBadgePhysics.dragLimit }} dragElastic={0.16} dragMomentum={false} style={{ x: pullX, y: pullY }} onHoverStart={() => {
+          <motion.div drag dragListener={false} dragControls={dragControls} dragConstraints={{ left: -110, right: 110, top: 0, bottom: hangingBadgePhysics.dragLimit }} dragElastic={0.16} dragMomentum={false} style={{ x: pullX, y: pullY }} onPointerDown={(event) => {
+            if (event.target instanceof Element && event.target.closest("a, button")) {
+                return;
+            }
+            dragControls.start(event);
+        }} onHoverStart={() => {
             setIsHovered(true);
             impartSwing(swingStateRef.current.velocity === 0 ? -0.5 : -0.2);
         }} onHoverEnd={() => {
@@ -241,7 +259,10 @@ export default function IDCard({ profile }) {
             if (isHovered && !draggingRef.current) {
                 swingStateRef.current.velocity = clampMotionValue(swingStateRef.current.velocity + normalizedX * 0.006, -2.9, 2.9);
             }
-        }} onClick={() => {
+        }} onClick={(event) => {
+            if (event.target instanceof Element && event.target.closest("a, button")) {
+                return;
+            }
             if (ignoreClickRef.current) {
                 return;
             }
@@ -249,16 +270,6 @@ export default function IDCard({ profile }) {
         }} onDragStart={() => {
             draggingRef.current = true;
             stopSettleAnimation();
-            swingStateRef.current.angle = 0;
-            swingStateRef.current.velocity = 0;
-            swingDegrees.set(0);
-        }} onDrag={(_, info) => {
-            const target = clampMotionValue(info.velocity.x * 0.0035, -6, 6);
-            const current = swingStateRef.current.angle * RAD_TO_DEG;
-            const next = current + (target - current) * 0.25;
-            swingStateRef.current.angle = next / RAD_TO_DEG;
-            swingStateRef.current.velocity = 0;
-            swingDegrees.set(next);
         }} onDragEnd={(_, info) => {
             draggingRef.current = false;
             ignoreClickRef.current = Math.hypot(info.offset.x, info.offset.y) > 10;
@@ -275,16 +286,22 @@ export default function IDCard({ profile }) {
                     velocity: clampMotionValue(info.velocity.y, -700, 900),
                 }),
             ];
-            swingStateRef.current.velocity = clampMotionValue(info.velocity.x * 0.0009, -0.7, 0.7);
+            // The strap yanks the top of the card back, so the body lags in the
+            // opposite direction. Combine that with the fling speed to seed a
+            // natural pendulum swing instead of a dead snap back to centre.
+            const strapRadians = Math.atan2(-pullX.get(), CARD_TOP + pullY.get());
+            const pullImpulse = clampMotionValue(strapRadians * 2.4, -1.3, 1.3);
+            const flingImpulse = clampMotionValue(-info.velocity.x * 0.0012, -1.6, 1.6);
+            swingStateRef.current.velocity = clampMotionValue(pullImpulse + flingImpulse, -1.8, 1.8);
             resetTilt();
-            if (info.offset.y > hangingBadgePhysics.unlockThreshold) {
-                requestUnlock();
+            if (info.offset.y > hangingBadgePhysics.unlockThreshold && isUnlockArmed) {
+                enableEditMode();
             }
-        }} className="relative w-[17rem] cursor-grab touch-none active:cursor-grabbing sm:w-[17.8rem]">
+        }} className="relative w-[17rem] cursor-grab touch-none select-none active:cursor-grabbing sm:w-[17.8rem]">
           <motion.div style={{ rotateZ: badgeRotateZ, transformOrigin: "50% 1rem" }} className="w-full pt-6">
           <div ref={cardRef} className="relative w-full [transform-style:preserve-3d]">
             <motion.div animate={{ rotateY: isFlipped ? 180 : 0 }} transition={{ duration: 0.72, ease: [0.22, 1, 0.36, 1] }} className="relative h-[29rem] w-full rounded-[1.45rem] [transform-style:preserve-3d] sm:h-[30rem]">
-              <div className="absolute inset-0 overflow-hidden rounded-[1.45rem] border border-black/10 bg-[linear-gradient(180deg,#f3f3f3_0%,#ececec_46%,#d9d9d9_100%)] text-[#141414] shadow-[0_34px_70px_rgba(0,0,0,0.22)] [backface-visibility:hidden]">
+              <div className={`absolute inset-0 overflow-hidden rounded-[1.45rem] border border-black/10 bg-[linear-gradient(180deg,#f3f3f3_0%,#ececec_46%,#d9d9d9_100%)] text-[#141414] shadow-[0_34px_70px_rgba(0,0,0,0.22)] [backface-visibility:hidden] ${isFlipped ? "pointer-events-none" : ""}`}>
                 <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(255,255,255,0.96),transparent_48%)]"/>
                 <div className="absolute inset-0 bg-[linear-gradient(115deg,rgba(255,255,255,0.48),transparent_36%,rgba(0,0,0,0.06)_78%,rgba(255,255,255,0.18))]"/>
                 <div className="absolute left-1/2 top-0 h-[2rem] w-[2px] -translate-x-1/2 bg-[linear-gradient(180deg,rgba(9,9,9,0.72),rgba(9,9,9,0.08))]"/>
@@ -303,7 +320,7 @@ export default function IDCard({ profile }) {
                   </div>
 
                   {imageSrc ? (<div className="absolute bottom-0 left-0 z-0 h-[74%] w-[68%] overflow-hidden rounded-br-[2rem]">
-                      <Image src={imageSrc} alt={profile.profileImageAlt} fill priority sizes="(max-width: 640px) 280px, 320px" unoptimized={isInlineImage} className="object-cover object-left-top grayscale contrast-125 brightness-[0.92]"/>
+                      <Image src={imageSrc} alt={profile.profileImageAlt} fill priority sizes="(max-width: 640px) 280px, 320px" unoptimized={isInlineImage} draggable={false} className="object-cover object-left-top grayscale contrast-125 brightness-[0.92]"/>
                       <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(255,255,255,0.02)_0%,rgba(255,255,255,0)_22%,rgba(240,240,240,0.04)_36%,rgba(235,235,235,0.22)_100%)]"/>
                       <div className="absolute inset-y-0 right-0 w-14 bg-[linear-gradient(90deg,transparent,rgba(236,236,236,0.84))]"/>
                       {serialNumber ? (<p className="absolute left-3 top-3 z-10 rounded-full border border-black/10 bg-white/90 px-2.5 py-1 font-mono text-[0.78rem] font-semibold tracking-[0.22em] text-black shadow-[0_2px_10px_rgba(0,0,0,0.2)] backdrop-blur-sm"># {serialNumber}</p>) : null}
@@ -321,7 +338,7 @@ export default function IDCard({ profile }) {
                 </div>
               </div>
 
-              <div className="absolute inset-0 overflow-hidden rounded-[1.45rem] border border-black/10 bg-[linear-gradient(180deg,#f5f5f5_0%,#ececec_100%)] px-6 py-5 text-[#141414] shadow-[0_34px_70px_rgba(0,0,0,0.22)] [backface-visibility:hidden] [transform:rotateY(180deg)]">
+              <div className={`absolute inset-0 overflow-hidden rounded-[1.45rem] border border-black/10 bg-[linear-gradient(180deg,#f5f5f5_0%,#ececec_100%)] px-6 py-5 text-[#141414] shadow-[0_34px_70px_rgba(0,0,0,0.22)] [backface-visibility:hidden] [transform:rotateY(180deg)] ${isFlipped ? "" : "pointer-events-none"}`}>
                 <div className="absolute inset-0 bg-[linear-gradient(145deg,rgba(255,255,255,0.68),transparent_38%,rgba(0,0,0,0.04)_100%)]"/>
                 <div className="absolute left-1/2 top-0 h-[4.9rem] w-[2px] -translate-x-1/2 bg-[linear-gradient(180deg,rgba(9,9,9,0.72),rgba(9,9,9,0.08))]"/>
                 <div className="relative flex h-full flex-col">
@@ -330,7 +347,17 @@ export default function IDCard({ profile }) {
                       {backTitle ? (<p className="font-mono text-[0.72rem] uppercase tracking-[0.3em] text-black/46">{backTitle}</p>) : null}
                       {profile.name.trim() ? (<h3 className="mt-3 text-[2.1rem] font-semibold tracking-[-0.06em] text-black/82">{profile.name}</h3>) : null}
                     </div>
-                    {serialNumber ? (<div className="font-mono text-[0.8rem] tracking-[0.26em] text-black/52">#{serialNumber}</div>) : null}
+                    <div className="flex flex-col items-end gap-3">
+                      {serialNumber ? (<div className="font-mono text-[0.8rem] tracking-[0.26em] text-black/52">#{serialNumber}</div>) : null}
+                      <button type="button" role="switch" aria-checked={unlockSwitchOn} aria-label="Toggle editor" onPointerDownCapture={(event) => event.stopPropagation()} onClick={(event) => {
+                event.stopPropagation();
+                handleUnlockSwitch();
+            }} className={`relative z-10 h-6 w-10 shrink-0 cursor-pointer rounded-full border transition-colors ${unlockSwitchOn
+                    ? "border-black/40 bg-black/80"
+                    : "border-black/20 bg-black/15 hover:bg-black/20"}`}>
+                        <span className={`absolute left-1 top-1/2 h-4 w-4 -translate-y-1/2 rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.35)] transition-transform duration-200 ${unlockSwitchOn ? "translate-x-4" : "translate-x-0"}`}/>
+                      </button>
+                    </div>
                   </div>
 
                   <div className="mt-8 space-y-3">

@@ -1,13 +1,15 @@
 export const hangingBadgePhysics = {
     dragLimit: 160,
-    maxSwing: 14,
+    maxSwing: 20,
     strapBaseHeight: 108,
     unlockThreshold: 116,
     swing: {
-        stiffness: 30,
-        damping: 8,
-        mass: 1.08,
-        inertia: 0.96,
+        // Light damping keeps the badge swinging a few times after release,
+        // like a real card on a lanyard, instead of snapping back upright.
+        stiffness: 26,
+        damping: 2,
+        mass: 1.05,
+        inertia: 0.45,
     },
     tilt: {
         stiffness: 210,

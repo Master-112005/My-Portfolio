@@ -5,7 +5,7 @@ import { useEditMode } from "@/components/EditMode";
 import { loadAdminSessionStatus, unlockAdminSession, } from "@/lib/api";
 const DEFAULT_REMAINING_ATTEMPTS = 5;
 export function UnlockPanel() {
-    const { closeUnlock, disableEditMode, enableEditMode, isEditMode, isUnlockOpen } = useEditMode();
+    const { armEditMode, closeUnlock, disableEditMode, isEditMode, isUnlockOpen } = useEditMode();
     const [lockedUntil, setLockedUntil] = useState(0);
     const [currentTime, setCurrentTime] = useState(() => Date.now());
     const [password, setPassword] = useState("");
@@ -79,7 +79,7 @@ export function UnlockPanel() {
             const status = await unlockAdminSession(password);
             setLockedUntil(status.lockedUntil);
             setRemainingAttempts(status.remainingAttempts || DEFAULT_REMAINING_ATTEMPTS);
-            enableEditMode();
+            armEditMode();
             setPassword("");
         }
         catch (error) {
@@ -107,10 +107,10 @@ export function UnlockPanel() {
                 <div className="space-y-3">
                   <span className="eyebrow">Admin Unlock</span>
                   <h2 className="text-3xl font-semibold tracking-[-0.05em] text-[color:var(--text)]">
-                    Hidden edit mode
+                    Owner gate
                   </h2>
                   <p className="section-copy max-w-md text-sm sm:text-base">
-                    The badge release opened the owner gate. Enter the 12-digit password to unlock inline editing.
+                    Enter the 12-digit password and continue, then pull the ID card down to open edit mode.
                   </p>
                 </div>
 
@@ -130,7 +130,7 @@ export function UnlockPanel() {
                 </div>
 
                 <button type="button" onClick={() => void handleUnlock()} disabled={isVerifying || isLocked} className="btn-primary w-full px-5 py-3 text-sm">
-                  {isLocked ? `Locked ${lockoutLabel}` : isVerifying ? "Verifying..." : "Unlock edit mode"}
+                  {isLocked ? `Locked ${lockoutLabel}` : isVerifying ? "Verifying..." : "Continue"}
                 </button>
               </div>
             </motion.div>

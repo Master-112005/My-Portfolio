@@ -5,6 +5,7 @@ const EditModeContext = createContext(null);
 export function EditModeProvider({ children }) {
     const [isEditMode, setIsEditMode] = useState(false);
     const [isUnlockOpen, setIsUnlockOpen] = useState(false);
+    const [isUnlockArmed, setIsUnlockArmed] = useState(false);
     const [editor, setEditor] = useState(null);
     useEffect(() => {
         let isActive = true;
@@ -13,13 +14,13 @@ export function EditModeProvider({ children }) {
             if (!isActive) {
                 return;
             }
-            setIsEditMode(status.authenticated);
+            setIsUnlockArmed(status.authenticated);
         })
             .catch(() => {
             if (!isActive) {
                 return;
             }
-            setIsEditMode(false);
+            setIsUnlockArmed(false);
         });
         return () => {
             isActive = false;
@@ -28,6 +29,14 @@ export function EditModeProvider({ children }) {
     const enableEditMode = () => {
         setIsEditMode(true);
         setIsUnlockOpen(false);
+        setIsUnlockArmed(false);
+    };
+    const armEditMode = () => {
+        setIsUnlockArmed(true);
+        setIsUnlockOpen(false);
+    };
+    const disarmEditMode = () => {
+        setIsUnlockArmed(false);
     };
     const disableEditMode = async () => {
         try {
@@ -35,15 +44,19 @@ export function EditModeProvider({ children }) {
         }
         finally {
             setIsEditMode(false);
+            setIsUnlockArmed(false);
             setEditor(null);
         }
     };
     return (<EditModeContext.Provider value={{
             isEditMode,
+            isUnlockArmed,
             isUnlockOpen,
             editor,
             requestUnlock: () => setIsUnlockOpen(true),
             closeUnlock: () => setIsUnlockOpen(false),
+            armEditMode,
+            disarmEditMode,
             enableEditMode,
             disableEditMode,
             openEditor: (section, itemId) => setEditor({ section, itemId }),
