@@ -33,10 +33,7 @@ export default function EducationBox({ index, isEditMode, item, side }) {
       <div className="block w-full text-left">
         <div className="flex items-start justify-between gap-4 pr-28">
           <div>
-            <p className="font-mono text-xs uppercase tracking-[0.24em] text-[color:var(--text-soft)]">
-              Stage {String(index + 1).padStart(2, "0")}
-            </p>
-            {title ? (<h3 className="mt-3 text-2xl font-semibold tracking-[-0.04em] text-[color:var(--text)]">
+            {title ? (<h3 className="text-2xl font-semibold tracking-[-0.04em] text-[color:var(--text)]">
                 {title}
               </h3>) : null}
             {period ? (<p className="mt-2 text-sm uppercase tracking-[0.2em] text-[color:var(--text-soft)]">

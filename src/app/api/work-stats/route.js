@@ -13,6 +13,18 @@ async function fetchGithubStats(username, token) {
             query: `
         query PortfolioContributions($login: String!) {
           user(login: $login) {
+            avatarUrl
+            bio
+            followers {
+              totalCount
+            }
+            following {
+              totalCount
+            }
+            name
+            repositories(privacy: PUBLIC, ownerAffiliations: OWNER) {
+              totalCount
+            }
             contributionsCollection {
               contributionCalendar {
                 totalContributions
@@ -41,7 +53,8 @@ async function fetchGithubStats(username, token) {
         throw new Error(`GitHub returned ${response.status}.`);
     }
     const payload = (await response.json());
-    const calendar = payload.data?.user?.contributionsCollection?.contributionCalendar;
+    const user = payload.data?.user;
+    const calendar = user?.contributionsCollection?.contributionCalendar;
     if (!calendar || payload.errors?.length) {
         throw new Error("GitHub contribution calendar was not available.");
     }
@@ -51,6 +64,14 @@ async function fetchGithubStats(username, token) {
             date: day.date,
             level: githubLevelMap[day.contributionLevel] ?? 0,
         }))) ?? [],
+        profile: {
+            avatarUrl: user.avatarUrl ?? "",
+            bio: user.bio ?? "",
+            followers: user.followers?.totalCount ?? 0,
+            following: user.following?.totalCount ?? 0,
+            name: user.name ?? "",
+            publicRepos: user.repositories?.totalCount ?? 0,
+        },
         profileUrl: `https://github.com/${username}`,
         totalContributions: calendar.totalContributions ?? 0,
         username,

@@ -173,7 +173,7 @@ export default function IDCard({ profile }) {
             stopSettleAnimation();
         };
     }, []);
-    return (<div className="relative mx-auto flex h-[40rem] w-full max-w-[20rem] origin-top items-start justify-center pt-2 max-[380px]:scale-[0.92] sm:h-[42rem] sm:scale-100">
+    return (<div className="relative mx-auto flex h-[40rem] w-full max-w-[20rem] origin-top items-start justify-center max-[380px]:scale-[0.92] sm:h-[42rem] sm:scale-100">
       <motion.div style={{
             x: shadowX,
             y: shadowY,
@@ -182,26 +182,25 @@ export default function IDCard({ profile }) {
             opacity: shadowOpacity,
         }} className="pointer-events-none absolute bottom-8 left-1/2 h-10 w-48 -translate-x-1/2 rounded-full bg-black/22 blur-2xl"/>
 
-      <div className="absolute left-1/2 top-0 z-30 flex -translate-x-1/2 flex-col items-center">
-        <div className="h-14 w-4 rounded-b-full bg-[#090909] shadow-[0_10px_18px_rgba(0,0,0,0.28)]"/>
-        <div className="-mt-1 h-9 w-9 rounded-full border-[4px] border-[#0b0b0b] border-b-transparent bg-transparent"/>
-      </div>
-
       <motion.div className="relative h-full w-full [perspective:1800px]" style={{
             rotateX: tiltX,
             rotateY: tiltY,
             rotateZ: badgeRotateZ,
             transformOrigin: "50% 0%",
         }}>
-        <motion.div style={{ height: strapHeight, scaleX: strapTension }} className="absolute left-1/2 top-8 z-10 w-16 -translate-x-1/2 origin-top">
-          <div className="absolute left-1/2 top-0 h-full w-[0.22rem] -translate-x-1/2 rounded-b-full bg-[linear-gradient(180deg,#050505,#171717)] shadow-[0_4px_10px_rgba(0,0,0,0.3)]"/>
-          <div className="absolute left-1/2 top-0 h-full w-[0.34rem] -translate-x-[180%] rounded-b-full bg-[linear-gradient(180deg,#121212,#2b2b2b)]"/>
-          <div className="absolute left-1/2 top-0 h-full w-[0.34rem] translate-x-[80%] rounded-b-full bg-[linear-gradient(180deg,#121212,#2b2b2b)]"/>
+        <motion.div style={{ height: strapHeight, scaleX: strapTension }} className="absolute left-1/2 top-0 z-10 w-6 -translate-x-1/2 origin-top">
+          <div className="absolute inset-x-0 top-0 h-full rounded-b-[0.35rem] bg-[linear-gradient(90deg,#060606,#2f2f2f_16%,#111111_50%,#2f2f2f_84%,#060606)] shadow-[0_12px_22px_rgba(0,0,0,0.32)]"/>
+          <div className="absolute inset-y-0 left-[3px] w-px bg-white/12"/>
+          <div className="absolute inset-y-0 right-[3px] w-px bg-white/12"/>
+          <div className="absolute inset-x-0 top-0 h-6 bg-[repeating-linear-gradient(90deg,rgba(255,255,255,0.05)_0_2px,transparent_2px_6px)]"/>
         </motion.div>
 
-        <motion.div style={{ rotateZ: clipRotateZ }} className="pointer-events-none absolute left-1/2 top-[7.1rem] z-20 h-12 w-[3.6rem] -translate-x-1/2">
-          <div className="absolute left-1/2 top-0 h-4 w-10 -translate-x-1/2 rounded-full bg-[#0b0b0b]"/>
-          <div className="absolute left-1/2 top-3 h-6 w-[2.1rem] -translate-x-1/2 rounded-b-[1rem] rounded-t-[0.6rem] bg-[linear-gradient(180deg,#3d3d3d,#111111)] shadow-[0_10px_18px_rgba(0,0,0,0.18)]"/>
+        <motion.div style={{ rotateZ: clipRotateZ, y: pullY }} className="pointer-events-none absolute left-1/2 top-[6.35rem] z-40 h-11 w-12 -translate-x-1/2">
+          <div className="absolute left-1/2 top-0 h-3.5 w-7 -translate-x-1/2 rounded-b-[0.4rem] bg-[linear-gradient(180deg,#2c2c2c,#0a0a0a)] shadow-[0_4px_10px_rgba(0,0,0,0.4)]"/>
+          <div className="absolute left-1/2 top-3 h-3 w-4 -translate-x-1/2 rounded-[2px] border border-white/25 bg-[linear-gradient(180deg,#6b6b6b,#2a2a2a)]"/>
+          <div className="absolute left-1/2 top-[1.35rem] h-5 w-9 -translate-x-1/2 rounded-[0.35rem] border border-white/20 bg-[linear-gradient(180deg,#464646,#161616)] shadow-[0_8px_16px_rgba(0,0,0,0.45)]">
+            <div className="absolute inset-x-2 top-1/2 h-px -translate-y-1/2 bg-black/50"/>
+          </div>
         </motion.div>
 
         <motion.div drag="y" dragConstraints={{ top: 0, bottom: hangingBadgePhysics.dragLimit }} dragElastic={0.14} dragMomentum={false} style={{ y: pullY }} onHoverStart={() => {

@@ -10,21 +10,10 @@ export default function HeroSection() {
     const { profile } = data;
     const { isEditMode } = useEditMode();
     const heroActions = profile.heroActions.filter((action) => action.label.trim() && action.href.trim());
-    const heroMeta = [
-        { label: "Role", value: profile.role.trim() },
-        { label: "Location", value: profile.location.trim() },
-        { label: "Availability", value: profile.availability.trim() },
-    ].filter((item) => item.value);
-    return (<section id="hero" className="section-shell pt-20 sm:pt-24">
-      <div className="ambient-grid noise-overlay panel-surface-strong relative overflow-hidden rounded-[2.25rem] px-5 py-8 sm:px-8 sm:py-10 lg:px-10 lg:py-12">
-        <div className="absolute inset-x-0 top-0 h-px bg-[linear-gradient(90deg,transparent,rgba(255,255,255,0.4),transparent)]"/>
-        <div className="absolute -left-14 top-24 h-52 w-52 rounded-full bg-[color:var(--accent-soft)] blur-3xl"/>
-        <div className="absolute bottom-12 right-10 h-40 w-40 rounded-full bg-neutral-500/10 blur-3xl"/>
-        <motion.div animate={{ y: [0, -14, 0], rotate: [0, 3, 0] }} transition={{ duration: 9, repeat: Number.POSITIVE_INFINITY, ease: "easeInOut" }} className="absolute right-6 top-6 hidden h-28 w-28 rounded-[2rem] border border-[color:var(--line)] bg-[color:var(--surface)]/70 lg:block"/>
-        <motion.div animate={{ y: [0, 18, 0], rotate: [0, -5, 0] }} transition={{ duration: 11, repeat: Number.POSITIVE_INFINITY, ease: "easeInOut" }} className="absolute bottom-14 left-10 hidden h-20 w-20 rounded-full border border-[color:var(--line)] bg-[color:var(--surface)]/60 lg:block"/>
-
-        <div className="grid gap-10 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
-          <motion.div variants={staggerParentVariant} initial="hidden" animate="visible" className="relative z-10 space-y-6">
+    return (<section id="hero" className="section-shell -mt-6 sm:-mt-8">
+      <div className="relative">
+        <div className="grid gap-10 lg:grid-cols-[1.1fr_0.9fr] lg:items-start">
+          <motion.div variants={staggerParentVariant} initial="hidden" animate="visible" className="relative z-10 space-y-6 pt-20 sm:pt-24">
             {isEditMode ? (<div className="flex flex-wrap items-center gap-3">
                 <EditButton section="profile" label="Edit profile / ID card"/>
               </div>) : null}
@@ -45,18 +34,9 @@ export default function HeroSection() {
                 </Link>))}
               </motion.div>) : null}
 
-            {heroMeta.length ? (<motion.div variants={fadeUpVariant} className="grid gap-4 rounded-[1.75rem] border border-[color:var(--line)] bg-[color:var(--surface)]/60 p-5 sm:grid-cols-3">
-                {heroMeta.map((item) => (<div key={item.label}>
-                    <p className="eyebrow">{item.label}</p>
-                    <p className="mt-2 text-base font-medium text-[color:var(--text)]">{item.value}</p>
-                  </div>))}
-              </motion.div>) : null}
           </motion.div>
 
-          <div className="relative z-10 overflow-hidden rounded-[2.25rem] border border-black/8 bg-[#050505] px-4 py-8 shadow-[0_32px_80px_rgba(0,0,0,0.18)] sm:px-6">
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(200,200,200,0.18),transparent_28%)]"/>
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_bottom_left,rgba(160,160,160,0.12),transparent_32%)]"/>
-            <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(255,255,255,0.05),transparent_24%)]"/>
+          <div className="relative z-10">
             <IDCard profile={profile}/>
           </div>
         </div>
