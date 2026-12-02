@@ -3,10 +3,14 @@ import Image from "next/image";
 import { animate, motion, useAnimationFrame, useMotionValue, useSpring, useTransform } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import { useEditMode } from "@/components/EditMode";
-import { clampMotionValue, createBadgeSwingImpulse, hangingBadgePhysics } from "@/lib/animations";
+import { clampMotionValue, hangingBadgePhysics } from "@/lib/animations";
 const RAD_TO_DEG = 57.2958;
 const BASE_TILT_X = 2;
 const BASE_TILT_Y = -7;
+/** Distance in px from the pivot at the page top down to the badge's top-centre. */
+const CARD_TOP = 128;
+/** Heavy, slightly under-damped return so the badge settles like a real object. */
+const RELEASE_SPRING = { type: "spring", stiffness: 110, damping: 15, mass: 1.1, restDelta: 0.4 };
 function RoleLine({ text }) {
     const ref = useRef(null);
     useEffect(() => {
@@ -109,7 +113,6 @@ export default function IDCard({ profile }) {
     const cardRef = useRef(null);
     const draggingRef = useRef(false);
     const ignoreClickRef = useRef(false);
-    const pointerBiasRef = useRef(0);
     const settleControlsRef = useRef(null);
     const swingStateRef = useRef({
         angle: 0,
@@ -128,24 +131,32 @@ export default function IDCard({ profile }) {
     const backDescription = profile.idCard.backDescription.trim();
     const backFooter = profile.idCard.backFooter.trim();
     const pullY = useMotionValue(0);
+    const pullX = useMotionValue(0);
     const swingDegrees = useMotionValue(0);
     const tiltX = useSpring(BASE_TILT_X, hangingBadgePhysics.tilt);
     const tiltY = useSpring(BASE_TILT_Y, hangingBadgePhysics.tilt);
-    const badgeRotateZ = useTransform(() => clampMotionValue(swingDegrees.get() + pullY.get() * 0.024, -hangingBadgePhysics.maxSwing, hangingBadgePhysics.maxSwing));
-    const clipRotateZ = useTransform(() => badgeRotateZ.get() * 0.22);
-    const strapHeight = useTransform(pullY, [0, hangingBadgePhysics.dragLimit], [hangingBadgePhysics.strapBaseHeight, hangingBadgePhysics.strapBaseHeight + hangingBadgePhysics.dragLimit]);
-    const strapTension = useTransform(pullY, [0, hangingBadgePhysics.dragLimit], [1, 0.96]);
-    const shadowX = useTransform(() => badgeRotateZ.get() * 1.35 + tiltY.get() * 0.28);
-    const shadowY = useTransform(pullY, [0, hangingBadgePhysics.dragLimit], [0, hangingBadgePhysics.dragLimit * 0.3]);
-    const shadowScaleX = useTransform(() => 1 + pullY.get() * 0.00045 + Math.abs(badgeRotateZ.get()) * 0.012);
-    const shadowScaleY = useTransform(() => 1 + pullY.get() * 0.00018);
-    const shadowOpacity = useTransform(() => 0.16 + pullY.get() * 0.00042 + Math.abs(badgeRotateZ.get()) * 0.004);
+    const strapLength = useTransform(() => Math.hypot(pullX.get(), CARD_TOP + pullY.get()));
+    const strapAngle = useTransform(() => -Math.atan2(pullX.get(), CARD_TOP + pullY.get()) * RAD_TO_DEG);
+    const strapTension = useTransform(() => clampMotionValue(1 - (strapLength.get() - CARD_TOP) * 0.0005, 0.86, 1));
+    const clipRotate = useTransform(() => -strapAngle.get());
+    const badgeRotateZ = useTransform(() => clampMotionValue(swingDegrees.get() + strapAngle.get() * 0.14, -hangingBadgePhysics.maxSwing, hangingBadgePhysics.maxSwing));
+    const shadowX = useTransform(() => pullX.get() * 0.5 + tiltY.get() * 0.2);
+    const shadowY = useTransform(() => pullY.get() * 0.22);
+    const shadowScaleX = useTransform(() => 1 + Math.abs(pullX.get()) * 0.0011 + Math.max(0, pullY.get()) * 0.0003);
+    const shadowScaleY = useTransform(() => 1 + Math.max(0, pullY.get()) * 0.00018);
+    const shadowOpacity = useTransform(() => clampMotionValue(0.14 + (Math.abs(pullX.get()) + Math.max(0, pullY.get())) * 0.00055, 0.14, 0.3));
     const resetTilt = () => {
         tiltX.set(BASE_TILT_X);
         tiltY.set(BASE_TILT_Y);
     };
     const stopSettleAnimation = () => {
-        settleControlsRef.current?.stop();
+        const controls = settleControlsRef.current;
+        if (Array.isArray(controls)) {
+            controls.forEach((control) => control.stop());
+        }
+        else {
+            controls?.stop();
+        }
         settleControlsRef.current = null;
     };
     const impartSwing = (impulse) => {
@@ -180,32 +191,39 @@ export default function IDCard({ profile }) {
             scaleX: shadowScaleX,
             scaleY: shadowScaleY,
             opacity: shadowOpacity,
-        }} className="pointer-events-none absolute bottom-8 left-1/2 h-10 w-48 -translate-x-1/2 rounded-full bg-black/22 blur-2xl"/>
+        }} className="pointer-events-none absolute bottom-2 left-1/2 h-10 w-48 -translate-x-1/2 rounded-full bg-black/22 blur-2xl"/>
 
       <motion.div className="relative h-full w-full [perspective:1800px]" style={{
             rotateX: tiltX,
             rotateY: tiltY,
-            rotateZ: badgeRotateZ,
             transformOrigin: "50% 0%",
         }}>
-        <motion.div style={{ height: strapHeight, scaleX: strapTension }} className="absolute left-1/2 top-0 z-10 w-6 -translate-x-1/2 origin-top">
-          <div className="absolute inset-x-0 top-0 h-full rounded-b-[0.35rem] bg-[linear-gradient(90deg,#060606,#2f2f2f_16%,#111111_50%,#2f2f2f_84%,#060606)] shadow-[0_12px_22px_rgba(0,0,0,0.32)]"/>
-          <div className="absolute inset-y-0 left-[3px] w-px bg-white/12"/>
-          <div className="absolute inset-y-0 right-[3px] w-px bg-white/12"/>
-          <div className="absolute inset-x-0 top-0 h-6 bg-[repeating-linear-gradient(90deg,rgba(255,255,255,0.05)_0_2px,transparent_2px_6px)]"/>
-        </motion.div>
+        {/* Lanyard: a single line from the pivot at the page top to the badge's top centre. */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 z-40 flex justify-center">
+          <motion.div style={{ height: strapLength, rotate: strapAngle, scaleX: strapTension }} className="relative w-6 origin-top">
+            <div className="absolute inset-x-0 top-0 h-full rounded-b-[0.3rem] bg-[linear-gradient(90deg,#050505,#2e2e2e_18%,#111111_50%,#2e2e2e_82%,#050505)] shadow-[0_10px_20px_rgba(0,0,0,0.28)]"/>
+            <div className="absolute inset-y-0 left-[3px] w-px bg-white/12"/>
+            <div className="absolute inset-y-0 right-[3px] w-px bg-white/12"/>
+            <div className="absolute inset-x-0 top-0 h-8 bg-[repeating-linear-gradient(90deg,rgba(255,255,255,0.06)_0_2px,transparent_2px_5px)]"/>
+            <div className="absolute inset-x-[1px] bottom-0 h-3 rounded-[2px] bg-[linear-gradient(180deg,#4a4a4a,#0d0d0d)] shadow-[0_2px_4px_rgba(0,0,0,0.4)]"/>
 
-        <motion.div style={{ rotateZ: clipRotateZ, y: pullY }} className="pointer-events-none absolute left-1/2 top-[6.35rem] z-40 h-11 w-12 -translate-x-1/2">
-          <div className="absolute left-1/2 top-0 h-3.5 w-7 -translate-x-1/2 rounded-b-[0.4rem] bg-[linear-gradient(180deg,#2c2c2c,#0a0a0a)] shadow-[0_4px_10px_rgba(0,0,0,0.4)]"/>
-          <div className="absolute left-1/2 top-3 h-3 w-4 -translate-x-1/2 rounded-[2px] border border-white/25 bg-[linear-gradient(180deg,#6b6b6b,#2a2a2a)]"/>
-          <div className="absolute left-1/2 top-[1.35rem] h-5 w-9 -translate-x-1/2 rounded-[0.35rem] border border-white/20 bg-[linear-gradient(180deg,#464646,#161616)] shadow-[0_8px_16px_rgba(0,0,0,0.45)]">
-            <div className="absolute inset-x-2 top-1/2 h-px -translate-y-1/2 bg-black/50"/>
-          </div>
-        </motion.div>
+            {/* Swivel clip: rides at the end of the strap, counter-rotated so it hangs upright. */}
+            <motion.div style={{ rotate: clipRotate }} className="absolute left-1/2 top-full z-10 flex w-12 origin-top -translate-x-1/2 flex-col items-center">
+              <div className="h-[0.55rem] w-4 rounded-full border border-black/50 bg-[linear-gradient(180deg,#c8c8c8,#5f5f5f)] shadow-[0_1px_2px_rgba(0,0,0,0.4)]"/>
+              <div className="-mt-px h-2 w-3 rounded-[2px] bg-[linear-gradient(180deg,#e6e6e6,#7c7c7c)] shadow-[0_1px_2px_rgba(0,0,0,0.35)]"/>
+              <div className="relative -mt-px h-6 w-9 rounded-[0.35rem] border border-black/45 bg-[linear-gradient(180deg,#f4f4f4_0%,#bdbdbd_38%,#808080_72%,#4a4a4a_100%)] shadow-[0_6px_14px_rgba(0,0,0,0.35)]">
+                <div className="absolute inset-x-1.5 top-1/2 h-px -translate-y-1/2 bg-black/45"/>
+                <div className="absolute inset-x-2 top-[68%] h-px -translate-y-1/2 bg-white/45"/>
+              </div>
+            </motion.div>
+          </motion.div>
+        </div>
 
-        <motion.div drag="y" dragConstraints={{ top: 0, bottom: hangingBadgePhysics.dragLimit }} dragElastic={0.14} dragMomentum={false} style={{ y: pullY }} onHoverStart={() => {
+        {/* Badge hangs from that point and is dragged in any direction. */}
+        <div className="absolute inset-x-0 top-[8rem] z-30 flex justify-center">
+          <motion.div drag dragConstraints={{ left: -110, right: 110, top: 0, bottom: hangingBadgePhysics.dragLimit }} dragElastic={0.16} dragMomentum={false} style={{ x: pullX, y: pullY }} onHoverStart={() => {
             setIsHovered(true);
-            impartSwing(swingStateRef.current.velocity === 0 ? -0.95 : -0.35);
+            impartSwing(swingStateRef.current.velocity === 0 ? -0.5 : -0.2);
         }} onHoverEnd={() => {
             setIsHovered(false);
             resetTilt();
@@ -218,7 +236,6 @@ export default function IDCard({ profile }) {
             const offsetY = (event.clientY - bounds.top) / bounds.height - 0.5;
             const normalizedX = clampMotionValue(offsetX * 2, -1, 1);
             const normalizedY = clampMotionValue(offsetY * 2, -1, 1);
-            pointerBiasRef.current = normalizedX;
             tiltY.set(BASE_TILT_Y + normalizedX * 7);
             tiltX.set(BASE_TILT_X + normalizedY * -6);
             if (isHovered && !draggingRef.current) {
@@ -232,34 +249,41 @@ export default function IDCard({ profile }) {
         }} onDragStart={() => {
             draggingRef.current = true;
             stopSettleAnimation();
-            swingStateRef.current.velocity *= 0.35;
+            swingStateRef.current.angle = 0;
+            swingStateRef.current.velocity = 0;
+            swingDegrees.set(0);
         }} onDrag={(_, info) => {
-            const dragProgress = clampMotionValue(info.offset.y / hangingBadgePhysics.dragLimit, 0, 1);
-            swingStateRef.current.angle = clampMotionValue(pointerBiasRef.current * 0.04 + dragProgress * 0.025, -0.16, 0.16);
-            swingStateRef.current.velocity *= 0.86;
-            swingDegrees.set(clampMotionValue(swingStateRef.current.angle * RAD_TO_DEG, -hangingBadgePhysics.maxSwing, hangingBadgePhysics.maxSwing));
+            const target = clampMotionValue(info.velocity.x * 0.0035, -6, 6);
+            const current = swingStateRef.current.angle * RAD_TO_DEG;
+            const next = current + (target - current) * 0.25;
+            swingStateRef.current.angle = next / RAD_TO_DEG;
+            swingStateRef.current.velocity = 0;
+            swingDegrees.set(next);
         }} onDragEnd={(_, info) => {
             draggingRef.current = false;
-            ignoreClickRef.current = Math.abs(info.offset.y) > 10;
+            ignoreClickRef.current = Math.hypot(info.offset.x, info.offset.y) > 10;
             window.setTimeout(() => {
                 ignoreClickRef.current = false;
             }, 180);
-            settleControlsRef.current = animate(pullY, 0, {
-                ...hangingBadgePhysics.release,
-                velocity: info.velocity.y,
-            });
+            settleControlsRef.current = [
+                animate(pullX, 0, {
+                    ...RELEASE_SPRING,
+                    velocity: clampMotionValue(info.velocity.x, -900, 900),
+                }),
+                animate(pullY, 0, {
+                    ...RELEASE_SPRING,
+                    velocity: clampMotionValue(info.velocity.y, -700, 900),
+                }),
+            ];
+            swingStateRef.current.velocity = clampMotionValue(info.velocity.x * 0.0009, -0.7, 0.7);
             resetTilt();
-            impartSwing(createBadgeSwingImpulse(info.velocity.y, pointerBiasRef.current));
             if (info.offset.y > hangingBadgePhysics.unlockThreshold) {
                 requestUnlock();
             }
-        }} className="absolute left-1/2 top-[6.7rem] z-30 w-[17rem] -translate-x-1/2 cursor-grab active:cursor-grabbing sm:w-[17.8rem]">
+        }} className="relative w-[17rem] cursor-grab touch-none active:cursor-grabbing sm:w-[17.8rem]">
+          <motion.div style={{ rotateZ: badgeRotateZ, transformOrigin: "50% 1rem" }} className="w-full pt-6">
           <div ref={cardRef} className="relative w-full [transform-style:preserve-3d]">
-            <motion.div animate={{ rotateY: isFlipped ? 180 : 0 }} transition={{ duration: 0.72, ease: [0.22, 1, 0.36, 1] }} className="relative mt-8 h-[29rem] w-full rounded-[1.45rem] [transform-style:preserve-3d] sm:h-[30rem]">
-              <div className="pointer-events-none absolute left-1/2 top-0 z-30 h-6 w-6 -translate-x-1/2 -translate-y-1/2 rounded-full border border-black/15 bg-[linear-gradient(180deg,#1b1b1b,#060606)] shadow-[0_8px_16px_rgba(0,0,0,0.22)]">
-                <div className="absolute left-1/2 top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-black/70"/>
-              </div>
-
+            <motion.div animate={{ rotateY: isFlipped ? 180 : 0 }} transition={{ duration: 0.72, ease: [0.22, 1, 0.36, 1] }} className="relative h-[29rem] w-full rounded-[1.45rem] [transform-style:preserve-3d] sm:h-[30rem]">
               <div className="absolute inset-0 overflow-hidden rounded-[1.45rem] border border-black/10 bg-[linear-gradient(180deg,#f3f3f3_0%,#ececec_46%,#d9d9d9_100%)] text-[#141414] shadow-[0_34px_70px_rgba(0,0,0,0.22)] [backface-visibility:hidden]">
                 <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(255,255,255,0.96),transparent_48%)]"/>
                 <div className="absolute inset-0 bg-[linear-gradient(115deg,rgba(255,255,255,0.48),transparent_36%,rgba(0,0,0,0.06)_78%,rgba(255,255,255,0.18))]"/>
@@ -333,7 +357,9 @@ export default function IDCard({ profile }) {
               </div>
             </motion.div>
           </div>
-        </motion.div>
+          </motion.div>
+          </motion.div>
+        </div>
       </motion.div>
     </div>);
 }
