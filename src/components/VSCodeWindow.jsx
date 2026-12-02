@@ -17,15 +17,6 @@ function initialsOf(value) {
         .toUpperCase();
 }
 
-function hostOf(href) {
-    try {
-        return new URL(href).host.replace(/^www\./, "");
-    }
-    catch {
-        return href.replace(/^https?:\/\//, "").replace(/\/$/, "");
-    }
-}
-
 function accentGlow(accent, weight) {
     return `color-mix(in srgb, ${accent} ${weight}%, transparent)`;
 }
@@ -83,15 +74,28 @@ function WindowButton({ label, onClick, tone = "neutral", children }) {
     </button>);
 }
 
-function Section({ index, title, meta, children }) {
+function Section({ index, title, meta, aside, children }) {
     return (<section className="grid gap-4 border-t border-white/10 py-10 sm:py-12 lg:grid-cols-[9.5rem_1fr] lg:gap-14">
       <div className="self-start lg:sticky lg:top-6">
         <p className="font-mono text-[10px] tracking-[0.22em] text-neutral-600">{pad(index)}</p>
         <h3 className="mt-2 text-sm font-medium tracking-[-0.01em] text-neutral-300">{title}</h3>
         {meta ? <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.2em] text-neutral-600">{meta}</p> : null}
+        {aside ? <div className="mt-5">{aside}</div> : null}
       </div>
       <div className="min-w-0">{children}</div>
     </section>);
+}
+
+function MediaThumb({ item, index, active, name, onSelect, compact = false }) {
+    return (<button type="button" onClick={onSelect} aria-label={`Preview ${item.caption || item.alt || `media ${index + 1}`}`} className="group w-full text-left">
+      <div className={`aspect-[4/3] w-full overflow-hidden bg-black transition ${active ? "opacity-100" : "opacity-45 group-hover:opacity-90"}`}>
+        {item.type === "video" ? (<video src={item.src} className="h-full w-full object-cover" muted playsInline preload="metadata"/>) : (<img src={item.src} alt={item.alt || name} loading="lazy" className="h-full w-full object-cover"/>)}
+      </div>
+      {compact ? null : (<div className={`mt-2 flex items-center justify-between gap-2 border-t pt-1.5 transition ${active ? "border-white/50" : "border-white/10 group-hover:border-white/25"}`}>
+          <span className="truncate text-[11px] text-neutral-400">{item.caption.trim() || item.alt.trim() || `Item ${index + 1}`}</span>
+          <span className="shrink-0 font-mono text-[8px] uppercase tracking-[0.16em] text-neutral-600">{item.type === "video" ? "Vid" : "Img"}</span>
+        </div>)}
+    </button>);
 }
 
 export default function VSCodeWindow({ mode, onClose, onMaximize, onMinimize, onRestore, project, }) {
@@ -104,7 +108,6 @@ export default function VSCodeWindow({ mode, onClose, onMaximize, onMinimize, on
     const status = project.status.trim();
     const readme = project.readme.trim();
     const stack = project.stack.map((item) => item.trim()).filter(Boolean);
-    const features = project.features.map((feature) => feature.trim()).filter(Boolean);
     const codeSnippet = project.codeSnippet.trim();
     const media = project.images.filter((image) => image.src.trim());
     const customSections = project.customSections
@@ -116,7 +119,6 @@ export default function VSCodeWindow({ mode, onClose, onMaximize, onMinimize, on
         .filter((section) => section.id && section.title && section.content);
     const index = Number.isFinite(project.order) ? project.order + 1 : 1;
     const monogram = (project.icon.trim() || initialsOf(name) || "PR").slice(0, 4);
-    const coverMedia = media[0] ?? null;
     const readmeBlocks = useMemo(() => parseReadme(readme, name), [readme, name]);
     const [activeImageIndex, setActiveImageIndex] = useState(0);
     const scrollRef = useRef(null);
@@ -124,10 +126,9 @@ export default function VSCodeWindow({ mode, onClose, onMaximize, onMinimize, on
         setActiveImageIndex(0);
         scrollRef.current?.scrollTo({ top: 0 });
     }, [project.id]);
-    const sectionCount = 5 + customSections.length;
+    const sectionCount = 4 + customSections.length;
     const clampedImageIndex = Math.min(activeImageIndex, Math.max(0, media.length - 1));
     const activeImage = media[clampedImageIndex] ?? null;
-    const modeLabel = mode === "maximized" ? "Fullscreen" : mode === "minimized" ? "Minimized" : "Windowed";
     const shellClassName = mode === "maximized"
         ? "fixed bottom-2 left-2 right-2 top-2 z-[60] sm:absolute sm:bottom-3 sm:left-3 sm:right-3 sm:top-3"
         : mode === "minimized"
@@ -138,7 +139,6 @@ export default function VSCodeWindow({ mode, onClose, onMaximize, onMinimize, on
         <div className="flex min-w-0 items-baseline gap-3">
           <span className="font-mono text-[10px] tracking-[0.2em] text-neutral-600">{pad(index)}</span>
           <p className="truncate text-sm font-medium text-neutral-200">{name || "Untitled project"}</p>
-          <span className="hidden font-mono text-[9px] uppercase tracking-[0.24em] text-neutral-600 sm:inline">{modeLabel}</span>
         </div>
 
         <div className="flex shrink-0 items-center gap-4">
@@ -190,17 +190,7 @@ export default function VSCodeWindow({ mode, onClose, onMaximize, onMinimize, on
                 </span>
 
                 <div className="relative">
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[10px] uppercase tracking-[0.26em] text-neutral-500">
-                    <span>Case study {pad(index)}</span>
-                    {status ? (<>
-                        <span className="h-1 w-1 rounded-full bg-neutral-700"/>
-                        <span>{status}</span>
-                      </>) : null}
-                    <span className="h-1 w-1 rounded-full bg-neutral-700"/>
-                    <span className="text-neutral-600">{modeLabel}</span>
-                  </div>
-
-                  <h2 className="mt-6 max-w-[18ch] text-[clamp(2.6rem,6.2vw,5rem)] font-semibold leading-[0.9] tracking-[-0.06em] text-white">
+                  <h2 className="max-w-[18ch] text-[clamp(2.6rem,6.2vw,5rem)] font-semibold leading-[0.9] tracking-[-0.06em] text-white">
                     {name || "Untitled project"}
                   </h2>
 
@@ -218,26 +208,17 @@ export default function VSCodeWindow({ mode, onClose, onMaximize, onMinimize, on
                 </div>
               </div>
 
-              {coverMedia ? (<figure className="relative mt-9 -mx-5 sm:-mx-8">
-                  <div className="aspect-[21/9] w-full overflow-hidden bg-black">
-                    {coverMedia.type === "video" ? (<video src={coverMedia.src} className="h-full w-full object-cover" muted loop playsInline autoPlay/>) : (<img src={coverMedia.src} alt={coverMedia.alt || name} className="h-full w-full object-cover"/>)}
-                  </div>
-                  <figcaption className="mt-2 flex items-center justify-between gap-4 px-5 font-mono text-[9px] uppercase tracking-[0.2em] text-neutral-600 sm:px-8">
-                    <span className="truncate">{coverMedia.caption.trim() || coverMedia.alt.trim() || "Featured media"}</span>
-                    <span>{coverMedia.type === "video" ? "Video" : "Image"} 01 / {pad(media.length)}</span>
-                  </figcaption>
-                </figure>) : (<div className="mt-9 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 border-y border-white/10 py-5">
-                  <p className="max-w-[44ch] font-mono text-[10px] uppercase leading-6 tracking-[0.18em] text-neutral-500">
-                    {stack.length ? stack.join("  ·  ") : "Stack not listed"}
-                  </p>
-                  <span className="shrink-0 font-mono text-[9px] uppercase tracking-[0.22em] text-neutral-600">
-                    {media.length ? `${pad(media.length)} media` : "No media"}
-                  </span>
-                </div>)}
+              <div className="mt-9 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 border-y border-white/10 py-5">
+                <p className="max-w-[44ch] font-mono text-[10px] uppercase leading-6 tracking-[0.18em] text-neutral-500">
+                  {stack.length ? stack.join("  ·  ") : "Stack not listed"}
+                </p>
+                <span className="shrink-0 font-mono text-[9px] uppercase tracking-[0.22em] text-neutral-600">
+                  {media.length ? `${pad(media.length)} media` : "No media"}
+                </span>
+              </div>
 
-              <dl className="grid grid-cols-2 border-b border-white/10 sm:grid-cols-4">
+              <dl className="grid grid-cols-3 border-b border-white/10">
                 {[
-            { label: "Highlights", value: features.length },
             { label: "Media", value: media.length },
             { label: "Stack", value: stack.length },
             { label: "Sections", value: sectionCount },
@@ -277,18 +258,10 @@ export default function VSCodeWindow({ mode, onClose, onMaximize, onMinimize, on
                 </dl>
               </Section>
 
-              {/* Highlights */}
-              <Section index={2} title="Highlights" meta={features.length ? `${pad(features.length)} points` : "None"}>
-                {features.length ? (<ol>
-                    {features.map((feature, featureIndex) => (<li key={feature} className="grid grid-cols-[2.25rem_1fr] gap-3 border-b border-white/10 py-5 sm:grid-cols-[3rem_1fr] sm:gap-5">
-                        <span className="font-mono text-[10px] leading-7 tracking-[0.18em] text-neutral-700">{pad(featureIndex + 1)}</span>
-                        <p className="max-w-[54ch] text-base leading-8 text-neutral-200 sm:text-lg">{feature}</p>
-                      </li>))}
-                  </ol>) : (<p className="text-sm leading-7 text-neutral-500">No highlights have been added to this project yet.</p>)}
-              </Section>
-
               {/* Media */}
-              <Section index={3} title="Media" meta={media.length ? `${pad(media.length)} items` : "None"}>
+              <Section index={2} title="Media" meta={media.length ? `${pad(media.length)} items` : "None"} aside={media.length > 1 ? (<div className="hidden flex-col gap-3 lg:flex">
+                    {media.map((item, itemIndex) => (<MediaThumb key={item.id} item={item} index={itemIndex} active={clampedImageIndex === itemIndex} name={name} onSelect={() => setActiveImageIndex(itemIndex)} compact/>))}
+                  </div>) : null}>
                 {media.length ? (<div>
                     {activeImage ? (<figure>
                         <div className="aspect-video w-full overflow-hidden bg-black">
@@ -304,61 +277,14 @@ export default function VSCodeWindow({ mode, onClose, onMaximize, onMinimize, on
                         </figcaption>
                       </figure>) : null}
 
-                    <div className="mt-7 grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-4">
-                      {media.map((item, itemIndex) => (<button key={item.id} type="button" onClick={() => setActiveImageIndex(itemIndex)} aria-label={`Preview ${item.caption || item.alt || `media ${itemIndex + 1}`}`} className="group text-left">
-                          <div className={`aspect-[4/3] w-full overflow-hidden bg-black transition ${clampedImageIndex === itemIndex ? "opacity-100" : "opacity-45 group-hover:opacity-90"}`}>
-                            {item.type === "video" ? (<video src={item.src} className="h-full w-full object-cover" muted playsInline preload="metadata"/>) : (<img src={item.src} alt={item.alt || name} loading="lazy" className="h-full w-full object-cover"/>)}
-                          </div>
-                          <div className={`mt-2 flex items-center justify-between gap-2 border-t pt-1.5 transition ${clampedImageIndex === itemIndex ? "border-white/50" : "border-white/10 group-hover:border-white/25"}`}>
-                            <span className="truncate text-[11px] text-neutral-400">{item.caption.trim() || item.alt.trim() || `Item ${itemIndex + 1}`}</span>
-                            <span className="shrink-0 font-mono text-[8px] uppercase tracking-[0.16em] text-neutral-600">{item.type === "video" ? "Vid" : "Img"}</span>
-                          </div>
-                        </button>))}
+                    <div className="mt-7 grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-4 lg:hidden">
+                      {media.map((item, itemIndex) => (<MediaThumb key={item.id} item={item} index={itemIndex} active={clampedImageIndex === itemIndex} name={name} onSelect={() => setActiveImageIndex(itemIndex)}/>))}
                     </div>
                   </div>) : (<p className="text-sm leading-7 text-neutral-500">No screenshots or videos are attached to this project yet.</p>)}
               </Section>
 
-              {/* Stack & links */}
-              <Section index={4} title="Stack & links" meta={`${pad(stack.length)} tools`}>
-                <div className="grid gap-10 lg:grid-cols-[1fr_15rem] lg:gap-12">
-                  <div>
-                    <p className="font-mono text-[9px] uppercase tracking-[0.24em] text-neutral-600">Built with</p>
-                    {stack.length ? (<ul className="mt-4 flex flex-wrap gap-x-7 gap-y-3">
-                        {stack.map((item) => (<li key={item} className="flex items-baseline gap-2.5 text-base text-neutral-200 sm:text-lg">
-                            <span className="h-1 w-1 rounded-full bg-neutral-600"/>
-                            {item}
-                          </li>))}
-                      </ul>) : (<p className="mt-4 text-sm leading-7 text-neutral-500">No stack has been listed for this project.</p>)}
-
-                    {status ? (<div className="mt-8 border-t border-white/8 pt-4">
-                        <p className="font-mono text-[9px] uppercase tracking-[0.24em] text-neutral-600">Current status</p>
-                        <p className="mt-2 max-w-[46ch] text-sm leading-7 text-neutral-300">{status}</p>
-                      </div>) : null}
-                  </div>
-
-                  <div>
-                    <p className="font-mono text-[9px] uppercase tracking-[0.24em] text-neutral-600">Links</p>
-                    <div className="mt-4 border-t border-white/10">
-                      {repoHref ? (<a href={repoHref} target="_blank" rel="noreferrer" className="group flex items-center justify-between gap-3 border-b border-white/10 py-3 transition">
-                          <span className="text-sm text-neutral-300 transition group-hover:text-white">Repository</span>
-                          <span className="flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.14em] text-neutral-600 transition group-hover:text-neutral-300">
-                            {hostOf(repoHref)} <ArrowUpRight/>
-                          </span>
-                        </a>) : null}
-                      {liveHref ? (<a href={liveHref} target="_blank" rel="noreferrer" className="group flex items-center justify-between gap-3 border-b border-white/10 py-3 transition">
-                          <span className="text-sm text-neutral-300 transition group-hover:text-white">Live preview</span>
-                          <span className="flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.14em] text-neutral-600 transition group-hover:text-neutral-300">
-                            {hostOf(liveHref)} <ArrowUpRight/>
-                          </span>
-                        </a>) : null}
-                      {!repoHref && !liveHref ? (<p className="border-b border-white/10 py-3 text-sm text-neutral-500">No links yet.</p>) : null}
-                    </div>
-                  </div>
-                </div>
-              </Section>
-
-              {/* Notes */}
-              <Section index={5} title="Notes" meta={readme ? "README" : "Empty"}>
+              {/* Readme */}
+              <Section index={3} title="Readme" meta={readme ? "README" : "Empty"}>
                 {readme ? (<div className="max-w-[62ch] space-y-5">
                     {readmeBlocks.map((block, blockIndex) => {
                         if (block.type === "heading") {
@@ -388,8 +314,20 @@ export default function VSCodeWindow({ mode, onClose, onMaximize, onMinimize, on
                   </div>) : null}
               </Section>
 
+              {/* Social links */}
+              <Section index={4} title="Social links" meta={repoHref || liveHref ? "Connect" : "None"}>
+                {repoHref || liveHref ? (<div className="flex flex-wrap items-center gap-x-8 gap-y-3 text-base">
+                    {repoHref ? (<a href={repoHref} target="_blank" rel="noreferrer" className="group flex items-center gap-1.5 text-neutral-300 transition hover:text-white">
+                        Repository <ArrowUpRight className="transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5"/>
+                      </a>) : null}
+                    {liveHref ? (<a href={liveHref} target="_blank" rel="noreferrer" className="group flex items-center gap-1.5 text-neutral-300 transition hover:text-white">
+                        Live site <ArrowUpRight className="transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5"/>
+                      </a>) : null}
+                  </div>) : (<p className="text-sm leading-7 text-neutral-500">No social links have been added yet.</p>)}
+              </Section>
+
               {/* Custom sections */}
-              {customSections.map((section, customIndex) => (<Section key={section.id} index={6 + customIndex} title={section.title} meta="Custom">
+              {customSections.map((section, customIndex) => (<Section key={section.id} index={5 + customIndex} title={section.title} meta="Custom">
                   <p className="max-w-[62ch] whitespace-pre-wrap text-[15px] leading-8 text-neutral-300">{section.content}</p>
                 </Section>))}
 
