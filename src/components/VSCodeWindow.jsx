@@ -74,13 +74,12 @@ function WindowButton({ label, onClick, tone = "neutral", children }) {
     </button>);
 }
 
-function Section({ index, title, meta, aside, children }) {
+function Section({ index, title, meta, children }) {
     return (<section className="grid gap-4 border-t border-white/10 py-10 sm:py-12 lg:grid-cols-[9.5rem_1fr] lg:gap-14">
       <div className="self-start lg:sticky lg:top-6">
         <p className="font-mono text-[10px] tracking-[0.22em] text-neutral-600">{pad(index)}</p>
         <h3 className="mt-2 text-sm font-medium tracking-[-0.01em] text-neutral-300">{title}</h3>
         {meta ? <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.2em] text-neutral-600">{meta}</p> : null}
-        {aside ? <div className="mt-5">{aside}</div> : null}
       </div>
       <div className="min-w-0">{children}</div>
     </section>);
@@ -259,27 +258,33 @@ export default function VSCodeWindow({ mode, onClose, onMaximize, onMinimize, on
               </Section>
 
               {/* Media */}
-              <Section index={2} title="Media" meta={media.length ? `${pad(media.length)} items` : "None"} aside={media.length > 1 ? (<div className="hidden flex-col gap-3 lg:flex">
-                    {media.map((item, itemIndex) => (<MediaThumb key={item.id} item={item} index={itemIndex} active={clampedImageIndex === itemIndex} name={name} onSelect={() => setActiveImageIndex(itemIndex)} compact/>))}
-                  </div>) : null}>
+              <Section index={2} title="Media" meta={media.length ? `${pad(media.length)} items` : "None"}>
                 {media.length ? (<div>
-                    {activeImage ? (<figure>
-                        <div className="aspect-video w-full overflow-hidden bg-black">
-                          {activeImage.type === "video" ? (<video key={activeImage.id} src={activeImage.src} className="h-full w-full object-cover" controls playsInline/>) : (<img key={activeImage.id} src={activeImage.src} alt={activeImage.alt || name} className="h-full w-full object-cover"/>)}
-                        </div>
-                        <figcaption className="mt-3 flex flex-wrap items-center justify-between gap-3">
-                          <span className="text-sm text-neutral-400">
-                            {activeImage.caption.trim() || activeImage.alt.trim() || "Project media"}
-                          </span>
-                          <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-neutral-600">
-                            {pad(clampedImageIndex + 1)} / {pad(media.length)}
-                          </span>
-                        </figcaption>
-                      </figure>) : null}
+                    <div className="flex items-stretch gap-3">
+                      {activeImage ? (<figure className="min-w-0 flex-1">
+                          <div className="aspect-video w-full overflow-hidden bg-black">
+                            {activeImage.type === "video" ? (<video key={activeImage.id} src={activeImage.src} className="h-full w-full object-cover" controls playsInline/>) : (<img key={activeImage.id} src={activeImage.src} alt={activeImage.alt || name} className="h-full w-full object-cover"/>)}
+                          </div>
+                          <figcaption className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                            <span className="text-sm text-neutral-400">
+                              {activeImage.caption.trim() || activeImage.alt.trim() || "Project media"}
+                            </span>
+                            <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-neutral-600">
+                              {pad(clampedImageIndex + 1)} / {pad(media.length)}
+                            </span>
+                          </figcaption>
+                        </figure>) : null}
 
-                    <div className="mt-7 grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-4 lg:hidden">
-                      {media.map((item, itemIndex) => (<MediaThumb key={item.id} item={item} index={itemIndex} active={clampedImageIndex === itemIndex} name={name} onSelect={() => setActiveImageIndex(itemIndex)}/>))}
+                      {media.length > 1 ? (<div className="hidden w-[5.5rem] shrink-0 flex-col gap-2 overflow-y-auto pr-1 sm:flex">
+                          {media.map((item, itemIndex) => (<MediaThumb key={item.id} item={item} index={itemIndex} active={clampedImageIndex === itemIndex} name={name} onSelect={() => setActiveImageIndex(itemIndex)} compact/>))}
+                        </div>) : null}
                     </div>
+
+                    {media.length > 1 ? (<div className="mt-3 flex gap-2 overflow-x-auto pb-1 sm:hidden">
+                        {media.map((item, itemIndex) => (<div key={item.id} className="w-24 shrink-0">
+                            <MediaThumb item={item} index={itemIndex} active={clampedImageIndex === itemIndex} name={name} onSelect={() => setActiveImageIndex(itemIndex)} compact/>
+                          </div>))}
+                      </div>) : null}
                   </div>) : (<p className="text-sm leading-7 text-neutral-500">No screenshots or videos are attached to this project yet.</p>)}
               </Section>
 
