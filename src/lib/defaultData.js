@@ -411,13 +411,7 @@ Atlas Commerce explores how a storefront can feel curated instead of purely tran
 ## Build notes
 Motion is used to reinforce hierarchy and product mood instead of adding generic animation.`,
         images: [],
-        customSections: [
-            {
-                id: "atlas-commerce-merchandising",
-                title: "Merchandising",
-                content: "The custom merchandising layer focuses on featured collections, seasonal stories, and visual grouping rules for higher product discoverability.",
-            },
-        ],
+        customSections: [],
     },
     {
         id: "story-engine",
