@@ -68,18 +68,18 @@ function ArrowUpRight({ className = "" }) {
 
 function WindowButton({ label, onClick, tone = "neutral", children }) {
     return (<button type="button" aria-label={label} title={label} onClick={onClick} className={`grid h-7 w-7 place-items-center rounded-full transition ${tone === "close"
-            ? "text-neutral-500 hover:bg-red-500/15 hover:text-red-200"
-            : "text-neutral-500 hover:bg-white/8 hover:text-white"}`}>
+            ? "text-neutral-500 hover:bg-red-50 hover:text-red-600"
+            : "text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900"}`}>
       {children}
     </button>);
 }
 
 function Section({ index, title, meta, children }) {
-    return (<section className="grid gap-4 border-t border-white/10 py-10 sm:py-12 lg:grid-cols-[9.5rem_1fr] lg:gap-14">
+    return (<section className="grid gap-4 border-t border-neutral-200 py-10 sm:py-12 lg:grid-cols-[9.5rem_1fr] lg:gap-14">
       <div className="self-start lg:sticky lg:top-6">
-        <p className="font-mono text-[10px] tracking-[0.22em] text-neutral-600">{pad(index)}</p>
-        <h3 className="mt-2 text-sm font-medium tracking-[-0.01em] text-neutral-300">{title}</h3>
-        {meta ? <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.2em] text-neutral-600">{meta}</p> : null}
+        <p className="font-mono text-[10px] tracking-[0.22em] text-neutral-400">{pad(index)}</p>
+        <h3 className="mt-2 text-sm font-medium tracking-[-0.01em] text-neutral-700">{title}</h3>
+        {meta ? <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.2em] text-neutral-400">{meta}</p> : null}
       </div>
       <div className="min-w-0">{children}</div>
     </section>);
@@ -87,12 +87,12 @@ function Section({ index, title, meta, children }) {
 
 function MediaThumb({ item, index, active, name, onSelect, compact = false }) {
     return (<button type="button" onClick={onSelect} aria-label={`Preview ${item.caption || item.alt || `media ${index + 1}`}`} className="group w-full text-left">
-      <div className={`aspect-[4/3] w-full overflow-hidden bg-black transition ${active ? "opacity-100" : "opacity-45 group-hover:opacity-90"}`}>
+      <div className={`aspect-[4/3] w-full overflow-hidden bg-neutral-100 transition ${active ? "opacity-100" : "opacity-45 group-hover:opacity-90"}`}>
         {item.type === "video" ? (<video src={item.src} className="h-full w-full object-cover" muted playsInline preload="metadata"/>) : (<img src={item.src} alt={item.alt || name} loading="lazy" className="h-full w-full object-cover"/>)}
       </div>
-      {compact ? null : (<div className={`mt-2 flex items-center justify-between gap-2 border-t pt-1.5 transition ${active ? "border-white/50" : "border-white/10 group-hover:border-white/25"}`}>
-          <span className="truncate text-[11px] text-neutral-400">{item.caption.trim() || item.alt.trim() || `Item ${index + 1}`}</span>
-          <span className="shrink-0 font-mono text-[8px] uppercase tracking-[0.16em] text-neutral-600">{item.type === "video" ? "Vid" : "Img"}</span>
+      {compact ? null : (<div className={`mt-2 flex items-center justify-between gap-2 border-t pt-1.5 transition ${active ? "border-neutral-500" : "border-neutral-200 group-hover:border-neutral-300"}`}>
+          <span className="truncate text-[11px] text-neutral-500">{item.caption.trim() || item.alt.trim() || `Item ${index + 1}`}</span>
+          <span className="shrink-0 font-mono text-[8px] uppercase tracking-[0.16em] text-neutral-400">{item.type === "video" ? "Vid" : "Img"}</span>
         </div>)}
     </button>);
 }
@@ -125,7 +125,6 @@ export default function VSCodeWindow({ mode, onClose, onMaximize, onMinimize, on
         setActiveImageIndex(0);
         scrollRef.current?.scrollTo({ top: 0 });
     }, [project.id]);
-    const sectionCount = 4 + customSections.length;
     const clampedImageIndex = Math.min(activeImageIndex, Math.max(0, media.length - 1));
     const activeImage = media[clampedImageIndex] ?? null;
     const shellClassName = mode === "maximized"
@@ -133,23 +132,15 @@ export default function VSCodeWindow({ mode, onClose, onMaximize, onMinimize, on
         : mode === "minimized"
             ? "absolute bottom-4 right-4 h-[6rem] w-[calc(100%-2rem)] max-w-[22rem]"
             : "fixed bottom-2 left-2 right-2 top-2 z-[60] sm:absolute sm:bottom-5 sm:left-[4%] sm:right-[4%] sm:top-auto sm:h-[84%]";
-    return (<motion.div layout transition={{ type: "spring", stiffness: 220, damping: 28 }} className={`${shellClassName} flex flex-col overflow-hidden rounded-[1.6rem] border border-white/8 bg-[#080808] text-neutral-100 shadow-[0_40px_120px_rgba(0,0,0,0.55)]`}>
-      <header className="flex shrink-0 items-center justify-between gap-4 border-b border-white/10 px-4 py-3 sm:px-6" onDoubleClick={mode === "minimized" ? onRestore : onMaximize}>
+    return (<motion.div layout transition={{ type: "spring", stiffness: 220, damping: 28 }} className={`${shellClassName} flex flex-col overflow-hidden rounded-[1.6rem] border border-neutral-200 bg-white text-neutral-900 shadow-[0_40px_120px_rgba(0,0,0,0.5)]`}>
+      <header className="flex shrink-0 items-center justify-between gap-4 border-b border-neutral-200 px-4 py-3 sm:px-6" onDoubleClick={mode === "minimized" ? onRestore : onMaximize}>
         <div className="flex min-w-0 items-baseline gap-3">
-          <span className="font-mono text-[10px] tracking-[0.2em] text-neutral-600">{pad(index)}</span>
-          <p className="truncate text-sm font-medium text-neutral-200">{name || "Untitled project"}</p>
+          <span className="font-mono text-[10px] tracking-[0.2em] text-neutral-400">{pad(index)}</span>
+          <p className="truncate text-sm font-medium text-neutral-800">{name || "Untitled project"}</p>
         </div>
 
         <div className="flex shrink-0 items-center gap-4">
-          <div className="hidden items-center gap-4 sm:flex">
-            {repoHref ? (<a href={repoHref} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-xs font-medium text-neutral-400 transition hover:text-white">
-                Repo <ArrowUpRight/>
-              </a>) : null}
-            {liveHref ? (<a href={liveHref} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-xs font-medium text-neutral-400 transition hover:text-white">
-                Live <ArrowUpRight/>
-              </a>) : null}
-          </div>
-          <div className="flex items-center gap-0.5 border-l border-white/10 pl-4">
+          <div className="flex items-center gap-0.5">
             <WindowButton label={mode === "minimized" ? "Restore" : "Minimize"} onClick={mode === "minimized" ? onRestore : onMinimize}>
               <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
                 <path d="M2.4 6h7.2" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
@@ -172,86 +163,66 @@ export default function VSCodeWindow({ mode, onClose, onMaximize, onMinimize, on
         </div>
       </header>
 
-      {mode === "minimized" ? (<button type="button" onClick={onRestore} className="flex min-h-0 flex-1 items-center justify-between gap-4 px-5 text-left transition hover:bg-white/[0.03]">
+      {mode === "minimized" ? (<button type="button" onClick={onRestore} className="flex min-h-0 flex-1 items-center justify-between gap-4 px-5 text-left transition hover:bg-neutral-50">
           <span className="min-w-0">
-            <span className="block truncate text-sm font-medium text-white">{name || "Untitled project"}</span>
-            <span className="mt-1 block font-mono text-[9px] uppercase tracking-[0.24em] text-neutral-500">Click to restore</span>
+            <span className="block truncate text-sm font-medium text-neutral-900">{name || "Untitled project"}</span>
+            <span className="mt-1 block font-mono text-[9px] uppercase tracking-[0.24em] text-neutral-400">Click to restore</span>
           </span>
-          <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.22em] text-neutral-400">Restore</span>
+          <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.22em] text-neutral-500">Restore</span>
         </button>) : (<div className="flex min-h-0 flex-1">
           <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto">
             <article className="mx-auto w-full max-w-[62rem] px-5 pb-14 pt-8 sm:px-8 sm:pt-10">
               {/* Cover */}
               <div className="relative overflow-hidden">
-                <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 -top-16 h-[30rem]" style={{ background: `radial-gradient(55% 60% at 18% 0%, ${accentGlow(accent, 20)}, transparent 72%)` }}/>
-                <span aria-hidden="true" className="pointer-events-none absolute -right-4 -top-6 select-none text-[13rem] font-semibold leading-none tracking-[-0.08em] text-white/[0.035] sm:text-[18rem]">
+                <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 -top-16 h-[30rem]" style={{ background: `radial-gradient(55% 60% at 18% 0%, ${accentGlow(accent, 14)}, transparent 72%)` }}/>
+                <span aria-hidden="true" className="pointer-events-none absolute -right-4 -top-6 select-none text-[13rem] font-semibold leading-none tracking-[-0.08em] text-neutral-900/[0.045] sm:text-[18rem]">
                   {monogram}
                 </span>
 
                 <div className="relative">
-                  <h2 className="max-w-[18ch] text-[clamp(2.6rem,6.2vw,5rem)] font-semibold leading-[0.9] tracking-[-0.06em] text-white">
+                  <h2 className="max-w-[18ch] text-[clamp(2.6rem,6.2vw,5rem)] font-semibold leading-[0.9] tracking-[-0.06em] text-neutral-900">
                     {name || "Untitled project"}
                   </h2>
 
-                  {tagline ? (<p className="mt-5 max-w-[34ch] text-lg leading-8 text-neutral-400 sm:text-xl sm:leading-9">{tagline}</p>) : null}
+                  {tagline ? (<p className="mt-5 max-w-[34ch] text-lg leading-8 text-neutral-500 sm:text-xl sm:leading-9">{tagline}</p>) : null}
 
                   <div className="mt-7 flex flex-wrap items-center gap-x-7 gap-y-2 text-sm">
-                    {repoHref ? (<a href={repoHref} target="_blank" rel="noreferrer" className="group flex items-center gap-1.5 text-neutral-400 transition hover:text-white">
+                    {repoHref ? (<a href={repoHref} target="_blank" rel="noreferrer" className="group flex items-center gap-1.5 text-neutral-500 transition hover:text-neutral-900">
                         Repository <ArrowUpRight className="transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5"/>
                       </a>) : null}
-                    {liveHref ? (<a href={liveHref} target="_blank" rel="noreferrer" className="group flex items-center gap-1.5 text-neutral-400 transition hover:text-white">
+                    {liveHref ? (<a href={liveHref} target="_blank" rel="noreferrer" className="group flex items-center gap-1.5 text-neutral-500 transition hover:text-neutral-900">
                         Live site <ArrowUpRight className="transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5"/>
                       </a>) : null}
-                    {!repoHref && !liveHref ? (<span className="text-neutral-600">No external links</span>) : null}
+                    {!repoHref && !liveHref ? (<span className="text-neutral-400">No external links</span>) : null}
                   </div>
                 </div>
               </div>
 
-              <div className="mt-9 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 border-y border-white/10 py-5">
-                <p className="max-w-[44ch] font-mono text-[10px] uppercase leading-6 tracking-[0.18em] text-neutral-500">
-                  {stack.length ? stack.join("  ·  ") : "Stack not listed"}
-                </p>
-                <span className="shrink-0 font-mono text-[9px] uppercase tracking-[0.22em] text-neutral-600">
-                  {media.length ? `${pad(media.length)} media` : "No media"}
-                </span>
-              </div>
-
-              <dl className="grid grid-cols-3 border-b border-white/10">
-                {[
-            { label: "Media", value: media.length },
-            { label: "Stack", value: stack.length },
-            { label: "Sections", value: sectionCount },
-        ].map((item) => (<div key={item.label} className="py-6 pr-6">
-                    <dt className="font-mono text-[9px] uppercase tracking-[0.22em] text-neutral-600">{item.label}</dt>
-                    <dd className="mt-2 text-3xl font-semibold tracking-[-0.04em] text-white">{pad(item.value)}</dd>
-                  </div>))}
-              </dl>
-
               {/* Overview */}
               <Section index={1} title="Overview" meta={status || "Summary"}>
-                <p className="max-w-[38ch] text-xl leading-9 text-neutral-200 sm:text-2xl sm:leading-10">
+                <p className="max-w-[38ch] text-xl leading-9 text-neutral-800 sm:text-2xl sm:leading-10">
                   {description || "No description has been written for this project yet."}
                 </p>
 
-                <dl className="mt-9 divide-y divide-white/8 border-y border-white/8">
+                <dl className="mt-9 divide-y divide-neutral-200 border-y border-neutral-200">
                   <div className="flex items-baseline justify-between gap-6 py-3.5">
-                    <dt className="font-mono text-[9px] uppercase tracking-[0.22em] text-neutral-600">Status</dt>
-                    <dd className="text-right text-sm text-neutral-300">{status || "—"}</dd>
+                    <dt className="font-mono text-[9px] uppercase tracking-[0.22em] text-neutral-400">Status</dt>
+                    <dd className="text-right text-sm text-neutral-700">{status || "—"}</dd>
                   </div>
                   <div className="flex items-baseline justify-between gap-6 py-3.5">
-                    <dt className="font-mono text-[9px] uppercase tracking-[0.22em] text-neutral-600">Stack</dt>
-                    <dd className="text-right text-sm text-neutral-300">{stack.length ? stack.join(" · ") : "—"}</dd>
+                    <dt className="font-mono text-[9px] uppercase tracking-[0.22em] text-neutral-400">Stack</dt>
+                    <dd className="text-right text-sm text-neutral-700">{stack.length ? stack.join(" · ") : "—"}</dd>
                   </div>
                   <div className="flex items-baseline justify-between gap-6 py-3.5">
-                    <dt className="font-mono text-[9px] uppercase tracking-[0.22em] text-neutral-600">Media</dt>
-                    <dd className="text-right text-sm text-neutral-300">{media.length ? `${media.length} items` : "None yet"}</dd>
+                    <dt className="font-mono text-[9px] uppercase tracking-[0.22em] text-neutral-400">Media</dt>
+                    <dd className="text-right text-sm text-neutral-700">{media.length ? `${media.length} items` : "None yet"}</dd>
                   </div>
                   <div className="flex items-baseline justify-between gap-6 py-3.5">
-                    <dt className="font-mono text-[9px] uppercase tracking-[0.22em] text-neutral-600">Links</dt>
-                    <dd className="flex items-center gap-3 text-right text-sm text-neutral-300">
-                      {repoHref ? (<a href={repoHref} target="_blank" rel="noreferrer" className="border-b border-white/25 pb-0.5 transition hover:border-white">Repo</a>) : null}
-                      {liveHref ? (<a href={liveHref} target="_blank" rel="noreferrer" className="border-b border-white/25 pb-0.5 transition hover:border-white">Live</a>) : null}
-                      {!repoHref && !liveHref ? <span className="text-neutral-500">—</span> : null}
+                    <dt className="font-mono text-[9px] uppercase tracking-[0.22em] text-neutral-400">Links</dt>
+                    <dd className="flex items-center gap-3 text-right text-sm text-neutral-700">
+                      {repoHref ? (<a href={repoHref} target="_blank" rel="noreferrer" className="border-b border-neutral-300 pb-0.5 transition hover:border-neutral-900">Repo</a>) : null}
+                      {liveHref ? (<a href={liveHref} target="_blank" rel="noreferrer" className="border-b border-neutral-300 pb-0.5 transition hover:border-neutral-900">Live</a>) : null}
+                      {!repoHref && !liveHref ? <span className="text-neutral-400">—</span> : null}
                     </dd>
                   </div>
                 </dl>
@@ -262,14 +233,14 @@ export default function VSCodeWindow({ mode, onClose, onMaximize, onMinimize, on
                 {media.length ? (<div>
                     <div className="flex items-stretch gap-3">
                       {activeImage ? (<figure className="min-w-0 flex-1">
-                          <div className="aspect-video w-full overflow-hidden bg-black">
+                          <div className="aspect-video w-full overflow-hidden bg-neutral-100">
                             {activeImage.type === "video" ? (<video key={activeImage.id} src={activeImage.src} className="h-full w-full object-cover" controls playsInline/>) : (<img key={activeImage.id} src={activeImage.src} alt={activeImage.alt || name} className="h-full w-full object-cover"/>)}
                           </div>
                           <figcaption className="mt-3 flex flex-wrap items-center justify-between gap-3">
-                            <span className="text-sm text-neutral-400">
+                            <span className="text-sm text-neutral-500">
                               {activeImage.caption.trim() || activeImage.alt.trim() || "Project media"}
                             </span>
-                            <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-neutral-600">
+                            <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-neutral-400">
                               {pad(clampedImageIndex + 1)} / {pad(media.length)}
                             </span>
                           </figcaption>
@@ -293,39 +264,39 @@ export default function VSCodeWindow({ mode, onClose, onMaximize, onMinimize, on
                 {readme ? (<div className="max-w-[62ch] space-y-5">
                     {readmeBlocks.map((block, blockIndex) => {
                         if (block.type === "heading") {
-                            return (<h4 key={blockIndex} className="text-2xl font-semibold tracking-[-0.03em] text-white">{block.text}</h4>);
+                            return (<h4 key={blockIndex} className="text-2xl font-semibold tracking-[-0.03em] text-neutral-900">{block.text}</h4>);
                         }
                         if (block.type === "subheading") {
-                            return (<p key={blockIndex} className="pt-3 font-mono text-[9px] uppercase tracking-[0.28em] text-neutral-500">{block.text}</p>);
+                            return (<p key={blockIndex} className="pt-3 font-mono text-[9px] uppercase tracking-[0.28em] text-neutral-400">{block.text}</p>);
                         }
                         if (block.type === "list") {
                             return (<ul key={blockIndex} className="space-y-2">
-                                {block.items.map((item, itemIndex) => (<li key={`${itemIndex}-${item}`} className="flex gap-3.5 text-[15px] leading-8 text-neutral-300">
-                                    <span className="mt-3 h-1 w-1 shrink-0 rounded-full bg-neutral-600"/>
+                                {block.items.map((item, itemIndex) => (<li key={`${itemIndex}-${item}`} className="flex gap-3.5 text-[15px] leading-8 text-neutral-700">
+                                    <span className="mt-3 h-1 w-1 shrink-0 rounded-full bg-neutral-400"/>
                                     <span>{item}</span>
                                   </li>))}
                               </ul>);
                         }
-                        return (<p key={blockIndex} className="text-[15px] leading-8 text-neutral-300">{block.text}</p>);
+                        return (<p key={blockIndex} className="text-[15px] leading-8 text-neutral-700">{block.text}</p>);
                     })}
                   </div>) : (<p className="text-sm leading-7 text-neutral-500">No README notes have been added yet.</p>)}
 
                 {codeSnippet ? (<div className="mt-10">
-                    <div className="flex items-center justify-between border-t border-white/10 pt-3">
+                    <div className="flex items-center justify-between border-t border-neutral-200 pt-3">
                       <p className="font-mono text-[9px] uppercase tracking-[0.24em] text-neutral-500">Implementation snippet</p>
-                      <p className="font-mono text-[9px] text-neutral-600">{pad(codeSnippet.split("\n").length)} lines</p>
+                      <p className="font-mono text-[9px] text-neutral-400">{pad(codeSnippet.split("\n").length)} lines</p>
                     </div>
-                    <pre className="mt-4 overflow-x-auto bg-black/45 p-5 text-[12.5px] leading-6 text-neutral-300"><code>{codeSnippet}</code></pre>
+                    <pre className="mt-4 overflow-x-auto bg-neutral-100 p-5 text-[12.5px] leading-6 text-neutral-800"><code>{codeSnippet}</code></pre>
                   </div>) : null}
               </Section>
 
               {/* Social links */}
               <Section index={4} title="Social links" meta={repoHref || liveHref ? "Connect" : "None"}>
                 {repoHref || liveHref ? (<div className="flex flex-wrap items-center gap-x-8 gap-y-3 text-base">
-                    {repoHref ? (<a href={repoHref} target="_blank" rel="noreferrer" className="group flex items-center gap-1.5 text-neutral-300 transition hover:text-white">
+                    {repoHref ? (<a href={repoHref} target="_blank" rel="noreferrer" className="group flex items-center gap-1.5 text-neutral-700 transition hover:text-neutral-900">
                         Repository <ArrowUpRight className="transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5"/>
                       </a>) : null}
-                    {liveHref ? (<a href={liveHref} target="_blank" rel="noreferrer" className="group flex items-center gap-1.5 text-neutral-300 transition hover:text-white">
+                    {liveHref ? (<a href={liveHref} target="_blank" rel="noreferrer" className="group flex items-center gap-1.5 text-neutral-700 transition hover:text-neutral-900">
                         Live site <ArrowUpRight className="transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5"/>
                       </a>) : null}
                   </div>) : (<p className="text-sm leading-7 text-neutral-500">No social links have been added yet.</p>)}
@@ -333,24 +304,24 @@ export default function VSCodeWindow({ mode, onClose, onMaximize, onMinimize, on
 
               {/* Custom sections */}
               {customSections.map((section, customIndex) => (<Section key={section.id} index={5 + customIndex} title={section.title} meta="Custom">
-                  <p className="max-w-[62ch] whitespace-pre-wrap text-[15px] leading-8 text-neutral-300">{section.content}</p>
+                  <p className="max-w-[62ch] whitespace-pre-wrap text-[15px] leading-8 text-neutral-700">{section.content}</p>
                 </Section>))}
 
               {/* Footer */}
-              <footer className="border-t border-white/10 pt-10">
-                <p className="font-mono text-[9px] uppercase tracking-[0.3em] text-neutral-600">End of case study</p>
+              <footer className="border-t border-neutral-200 pt-10">
+                <p className="font-mono text-[9px] uppercase tracking-[0.3em] text-neutral-400">End of case study</p>
                 <div className="mt-4 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-                  <p className="max-w-[18ch] text-2xl font-semibold leading-tight tracking-[-0.04em] text-white sm:text-3xl">
+                  <p className="max-w-[18ch] text-2xl font-semibold leading-tight tracking-[-0.04em] text-neutral-900 sm:text-3xl">
                     {name || "Untitled project"}
                   </p>
                   <div className="flex flex-wrap items-center gap-x-7 gap-y-2 text-sm">
-                    {repoHref ? (<a href={repoHref} target="_blank" rel="noreferrer" className="group flex items-center gap-1.5 text-neutral-400 transition hover:text-white">
+                    {repoHref ? (<a href={repoHref} target="_blank" rel="noreferrer" className="group flex items-center gap-1.5 text-neutral-500 transition hover:text-neutral-900">
                         Repository <ArrowUpRight className="transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5"/>
                       </a>) : null}
-                    {liveHref ? (<a href={liveHref} target="_blank" rel="noreferrer" className="group flex items-center gap-1.5 text-neutral-400 transition hover:text-white">
+                    {liveHref ? (<a href={liveHref} target="_blank" rel="noreferrer" className="group flex items-center gap-1.5 text-neutral-500 transition hover:text-neutral-900">
                         Live site <ArrowUpRight className="transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5"/>
                       </a>) : null}
-                    <button type="button" onClick={onClose} className="font-mono text-[10px] uppercase tracking-[0.22em] text-neutral-600 transition hover:text-neutral-200">
+                    <button type="button" onClick={onClose} className="font-mono text-[10px] uppercase tracking-[0.22em] text-neutral-400 transition hover:text-neutral-900">
                       Back to explorer
                     </button>
                   </div>
