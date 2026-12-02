@@ -13,9 +13,7 @@ export default function ContactForm() {
     const { isEditMode, openEditor } = useEditMode();
     const contactCards = [
         { label: "Email", value: data.contact.email.trim() },
-        { label: "Phone", value: data.contact.phone.trim() },
         { label: "Location", value: data.contact.location.trim() },
-        { label: "Response", value: data.contact.responseTime.trim() },
     ].filter((item) => item.value);
     const [formState, setFormState] = useState(initialFormState);
     const [formError, setFormError] = useState(null);
@@ -59,34 +57,33 @@ export default function ContactForm() {
         }
     };
     return (<section id="contact" className="section-shell">
-      <div className="panel-surface-strong rounded-[2.25rem] px-5 py-8 sm:px-8 sm:py-10 lg:px-10 lg:py-12">
-        <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr]">
-          <div className="space-y-5">
-            {isEditMode ? (<div className="flex flex-wrap items-center gap-3">
-                <EditButton section="contact" itemId={data.contact.socialLinks[0]?.id} label="Edit contact"/>
-                <button type="button" onClick={() => openEditor("mailer")} className="edit-button">
-                  <span aria-hidden="true">+</span>
-                  <span>Edit mailer</span>
-                </button>
-              </div>) : null}
-            {data.contact.headline.trim() ? (<h2 className="section-title max-w-xl font-semibold text-[color:var(--text)]">
-                {data.contact.headline}
-              </h2>) : null}
-            <p className="section-copy max-w-lg">
-              If you have a role, project, or collaboration in mind, send a message and I will get back to you.
-            </p>
+      <div className="grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
+        <div>
+          {isEditMode ? (<div className="mb-5 flex flex-wrap items-center gap-3">
+              <EditButton section="contact" itemId={data.contact.socialLinks[0]?.id} label="Edit contact"/>
+              <button type="button" onClick={() => openEditor("mailer")} className="edit-button">
+                <span aria-hidden="true">+</span>
+                <span>Edit mailer</span>
+              </button>
+            </div>) : null}
+          {data.contact.headline.trim() ? (<h2 className="section-title max-w-xl font-semibold text-[color:var(--text)]">
+              {data.contact.headline}
+            </h2>) : null}
+          <p className="section-copy mt-5 max-w-lg">
+            If you have a role, project, or collaboration in mind, send a message and I will get back to you.
+          </p>
 
-            {contactCards.length ? (<div className="grid gap-4 sm:grid-cols-2">
-                {contactCards.map((card) => (<div key={card.label} className="rounded-[1.5rem] border border-[color:var(--line)] bg-[color:var(--surface)]/70 p-4">
-                    <p className="eyebrow">{card.label}</p>
-                    <p className="mt-3 text-base font-medium text-[color:var(--text)]">{card.value}</p>
-                  </div>))}
-              </div>) : null}
-          </div>
+          {contactCards.length ? (<dl className="mt-8 divide-y divide-[color:var(--line)] border-y border-[color:var(--line)]">
+              {contactCards.map((card) => (<div key={card.label} className="flex items-baseline justify-between gap-6 py-3.5">
+                  <dt className="font-mono text-[10px] uppercase tracking-[0.22em] text-[color:var(--text-soft)]">{card.label}</dt>
+                  <dd className="text-right text-sm font-medium text-[color:var(--text)]">{card.value}</dd>
+                </div>))}
+            </dl>) : null}
+        </div>
 
-          <motion.form onSubmit={(event) => void handleSubmit(event)} className="panel-surface rounded-[2rem] border border-[color:var(--line)] p-5 sm:p-6">
-            <div className="grid gap-4">
-              {[
+        <motion.form onSubmit={(event) => void handleSubmit(event)} className="lg:pt-1">
+          <div className="grid gap-4">
+            {[
             {
                 id: "name",
                 label: "Name",
@@ -98,36 +95,35 @@ export default function ContactForm() {
                 type: "email",
             },
         ].map((field) => (<motion.label key={field.id} animate={{ scale: focusedField === field.id ? 1.01 : 1 }} className="space-y-2">
-                  <span className="block font-mono text-xs uppercase tracking-[0.22em] text-[color:var(--text-soft)]">
-                    {field.label}
-                  </span>
-                  <input type={field.type} value={formState[field.id]} onFocus={() => setFocusedField(field.id)} onBlur={() => setFocusedField((current) => (current === field.id ? null : current))} onChange={(event) => setFormState((current) => ({
+                <span className="block font-mono text-xs uppercase tracking-[0.22em] text-[color:var(--text-soft)]">
+                  {field.label}
+                </span>
+                <input type={field.type} value={formState[field.id]} onFocus={() => setFocusedField(field.id)} onBlur={() => setFocusedField((current) => (current === field.id ? null : current))} onChange={(event) => setFormState((current) => ({
                 ...current,
                 [field.id]: event.target.value,
             }))} required className="input-surface"/>
-                </motion.label>))}
+              </motion.label>))}
 
-              <motion.label animate={{ scale: focusedField === "message" ? 1.01 : 1 }} className="space-y-2">
-                <span className="block font-mono text-xs uppercase tracking-[0.22em] text-[color:var(--text-soft)]">
-                  Message
-                </span>
-                <textarea value={formState.message} onFocus={() => setFocusedField("message")} onBlur={() => setFocusedField((current) => (current === "message" ? null : current))} onChange={(event) => setFormState((current) => ({
+            <motion.label animate={{ scale: focusedField === "message" ? 1.01 : 1 }} className="space-y-2">
+              <span className="block font-mono text-xs uppercase tracking-[0.22em] text-[color:var(--text-soft)]">
+                Message
+              </span>
+              <textarea value={formState.message} onFocus={() => setFocusedField("message")} onBlur={() => setFocusedField((current) => (current === "message" ? null : current))} onChange={(event) => setFormState((current) => ({
             ...current,
             message: event.target.value,
         }))} required className="input-surface min-h-[14rem] resize-y"/>
-              </motion.label>
-            </div>
+            </motion.label>
+          </div>
 
-            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className={`text-sm ${formError ? "font-medium text-[color:var(--text)]" : "text-[color:var(--text-soft)]"}`}>
-                {formError ?? (isSuccess ? "Message sent successfully." : data.contact.availability)}
-              </div>
-              <motion.button whileTap={{ scale: 0.98 }} type="submit" disabled={isSending} className="btn-primary px-5 py-3 text-sm">
-                {isSending ? "Sending..." : isSuccess ? "Sent" : "Send message"}
-              </motion.button>
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className={`text-sm ${formError ? "font-medium text-[color:var(--text)]" : "text-[color:var(--text-soft)]"}`}>
+              {formError ?? (isSuccess ? "Message sent successfully." : data.contact.availability)}
             </div>
-          </motion.form>
-        </div>
+            <motion.button whileTap={{ scale: 0.98 }} type="submit" disabled={isSending} className="btn-primary px-5 py-3 text-sm">
+              {isSending ? "Sending..." : isSuccess ? "Sent" : "Send message"}
+            </motion.button>
+          </div>
+        </motion.form>
       </div>
     </section>);
 }

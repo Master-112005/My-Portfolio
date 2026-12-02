@@ -47,7 +47,9 @@ export default function PortfolioExperience() {
         <MyWorkBlock />
         <SkillsBlock section={data.profile.skillsSection} skills={data.profile.skills}/>
         <CertificationsBlock section={data.profile.certificationsSection} items={data.profile.certifications}/>
-        <ContactForm />
+        <div className="pt-8 sm:pt-12">
+          <ContactForm />
+        </div>
       </main>
 
       <UnlockPanel />
