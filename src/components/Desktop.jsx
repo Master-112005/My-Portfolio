@@ -1,85 +1,28 @@
 "use client";
-import { AnimatePresence, motion } from "framer-motion";
-import { useEffect, useRef } from "react";
+import { AnimatePresence } from "framer-motion";
 import { EditButton, useEditMode } from "@/components/EditMode";
 import ProjectIcon from "@/components/ProjectIcon";
 import VSCodeWindow from "@/components/VSCodeWindow";
 import { useSiteData } from "@/lib/site-context";
 import { usePortfolioUiStore } from "@/lib/ui-store";
 export default function Desktop() {
-    const desktopRef = useRef(null);
-    const timeoutsRef = useRef([]);
     const { appendProject, data } = useSiteData();
     const { isEditMode, openEditor } = useEditMode();
     const activeProjectId = usePortfolioUiStore((state) => state.activeProjectId);
     const closeProjectWindow = usePortfolioUiStore((state) => state.closeProjectWindow);
-    const cursorState = usePortfolioUiStore((state) => state.cursorState);
-    const isGuideActive = usePortfolioUiStore((state) => state.isGuideActive);
     const maximizeProjectWindow = usePortfolioUiStore((state) => state.maximizeProjectWindow);
     const minimizeProjectWindow = usePortfolioUiStore((state) => state.minimizeProjectWindow);
     const openProjectWindow = usePortfolioUiStore((state) => state.openProjectWindow);
-    const resetPointer = usePortfolioUiStore((state) => state.resetPointer);
     const restoreProjectWindow = usePortfolioUiStore((state) => state.restoreProjectWindow);
-    const setCursorState = usePortfolioUiStore((state) => state.setCursorState);
-    const setGuideActive = usePortfolioUiStore((state) => state.setGuideActive);
     const windowMode = usePortfolioUiStore((state) => state.windowMode);
-    useEffect(() => {
-        return () => {
-            timeoutsRef.current.forEach((timeout) => window.clearTimeout(timeout));
-            resetPointer();
-        };
-    }, [resetPointer]);
-    const schedule = (callback, delay) => {
-        const timeout = window.setTimeout(callback, delay);
-        timeoutsRef.current.push(timeout);
-    };
-    const handleOpenProject = (projectId, element) => {
-        const desktopBounds = desktopRef.current?.getBoundingClientRect();
-        const targetBounds = element.getBoundingClientRect();
-        const nextCursor = desktopBounds
-            ? {
-                x: targetBounds.left - desktopBounds.left + targetBounds.width * 0.5,
-                y: targetBounds.top - desktopBounds.top + targetBounds.height * 0.5,
-            }
-            : {
-                x: 160,
-                y: 120,
-            };
-        setGuideActive(true);
-        setCursorState({
-            clicking: false,
-            visible: true,
-            ...nextCursor,
-        });
-        schedule(() => {
-            setCursorState((current) => ({
-                ...current,
-                clicking: true,
-            }));
-        }, 350);
-        schedule(() => {
-            openProjectWindow(projectId);
-        }, 620);
-        schedule(() => {
-            setCursorState((current) => ({
-                ...current,
-                clicking: false,
-            }));
-            setGuideActive(false);
-        }, 920);
+    const handleOpenProject = (projectId) => {
+        openProjectWindow(projectId);
     };
     const handleAddProject = async () => {
         const project = await appendProject();
         openEditor("projects", project.id);
     };
     const activeProject = data.projects.find((project) => project.id === activeProjectId) ?? null;
-    const guideStatus = cursorState.clicking
-        ? "Clicking project icon"
-        : isGuideActive
-            ? "Moving toward icon"
-            : activeProject
-                ? "Window open"
-                : "Waiting for a launch";
     const projectsSection = data.projectsSection;
     const title = projectsSection.title.trim() || "Project work presented as a friendlier explorer-style workspace.";
     return (<section id="projects" className="section-shell">
@@ -95,7 +38,7 @@ export default function Desktop() {
           </div>
         </div>
 
-        <div ref={desktopRef} className="relative min-h-[38rem] overflow-hidden rounded-[2rem] border border-[color:var(--line)] bg-[#0a0a0a] sm:min-h-[48rem]">
+        <div className="relative min-h-[38rem] overflow-hidden rounded-[2rem] border border-[color:var(--line)] bg-[#0a0a0a] sm:min-h-[48rem]">
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,_rgba(150,150,150,0.24),_transparent_28%)]"/>
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_bottom_right,_rgba(160,160,160,0.2),_transparent_26%)]"/>
           <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(255,255,255,0.04),transparent)]"/>
@@ -113,38 +56,8 @@ export default function Desktop() {
           </div>
 
           <div className="grid grid-cols-2 justify-items-center gap-4 px-5 pb-28 pt-24 sm:grid-cols-[repeat(2,8.5rem)] sm:pb-6 lg:grid-cols-[repeat(3,8.5rem)]">
-            {data.projects.map((project) => (<ProjectIcon key={project.id} project={project} isActive={activeProjectId === project.id} onOpen={(item, element) => handleOpenProject(item.id, element)}/>))}
+            {data.projects.map((project) => (<ProjectIcon key={project.id} project={project} isActive={activeProjectId === project.id} onOpen={handleOpenProject}/>))}
           </div>
-
-          <motion.div animate={isGuideActive ? { x: 8, y: -6 } : { x: 0, y: 0 }} className="absolute bottom-4 left-4 flex max-w-[calc(100%-2rem)] items-center gap-4 rounded-[1.5rem] border border-white/10 bg-white/6 px-4 py-3 text-neutral-200 backdrop-blur sm:bottom-6 sm:left-6">
-            <div className="relative flex h-16 w-16 items-end justify-center">
-              <motion.div animate={{
-            x: isGuideActive ? 8 : 0,
-            rotate: cursorState.clicking ? 12 : 0,
-        }} className="absolute bottom-5 right-1 h-9 w-2 rounded-full bg-neutral-200/90 origin-bottom"/>
-              <div className="absolute bottom-10 h-5 w-5 rounded-full bg-neutral-200"/>
-              <div className="h-8 w-8 rounded-t-full bg-neutral-300/90"/>
-              <div className="absolute bottom-0 h-8 w-11 rounded-[1rem] bg-neutral-400/35"/>
-            </div>
-            <div>
-              <p className="font-semibold text-white">Desktop guide</p>
-              <p className="mt-1 text-xs uppercase tracking-[0.2em] text-neutral-400">{guideStatus}</p>
-            </div>
-          </motion.div>
-
-          <AnimatePresence>
-            {cursorState.visible ? (<motion.div initial={{ opacity: 0, scale: 0.7 }} animate={{
-                opacity: 1,
-                scale: cursorState.clicking ? 0.92 : 1,
-                x: cursorState.x,
-                y: cursorState.y,
-            }} exit={{ opacity: 0 }} transition={{ type: "spring", stiffness: 220, damping: 26 }} className="pointer-events-none absolute left-0 top-0 z-30">
-                <div className="relative -translate-x-1/2 -translate-y-1/2">
-                  <div className="h-10 w-10 rounded-full border border-neutral-300/40 bg-neutral-300/14 backdrop-blur"/>
-                  <div className="absolute left-1/2 top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-neutral-200/90"/>
-                </div>
-              </motion.div>) : null}
-          </AnimatePresence>
 
           <AnimatePresence>
             {activeProject ? (<VSCodeWindow key={activeProject.id} project={activeProject} mode={windowMode} onClose={closeProjectWindow} onMinimize={minimizeProjectWindow} onMaximize={maximizeProjectWindow} onRestore={restoreProjectWindow}/>) : null}

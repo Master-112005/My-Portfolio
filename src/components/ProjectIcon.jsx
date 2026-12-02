@@ -10,7 +10,7 @@ export default function ProjectIcon({ isActive, onOpen, project }) {
             borderColor: isActive ? `color-mix(in srgb, ${accent} 34%, transparent)` : "transparent",
             background: isActive ? `color-mix(in srgb, ${accent} 12%, transparent)` : "transparent",
         }}>
-      <button type="button" onClick={(event) => onOpen(project, event.currentTarget)} className="flex w-full flex-col items-center gap-3 text-center">
+      <button type="button" onClick={() => onOpen(project.id)} className="flex w-full flex-col items-center gap-3 text-center">
         <div className="flex h-16 w-16 items-center justify-center rounded-[1.35rem] border text-lg font-semibold tracking-[0.12em] text-white shadow-lg transition group-hover:shadow-xl" style={{
             borderColor: `color-mix(in srgb, ${accent} 34%, transparent)`,
             background: `linear-gradient(145deg, ${accent}, #0f0f0f)`,

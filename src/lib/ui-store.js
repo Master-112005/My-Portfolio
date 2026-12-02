@@ -1,15 +1,7 @@
 "use client";
 import { create } from "zustand";
-const initialCursorState = {
-    clicking: false,
-    visible: false,
-    x: 72,
-    y: 360,
-};
 export const usePortfolioUiStore = create((set) => ({
     activeProjectId: null,
-    cursorState: initialCursorState,
-    isGuideActive: false,
     lastExpandedWindowMode: "normal",
     windowMode: "normal",
     closeProjectWindow: () => set({
@@ -30,18 +22,8 @@ export const usePortfolioUiStore = create((set) => ({
         lastExpandedWindowMode: "maximized",
         windowMode: "maximized",
     }),
-    resetPointer: () => set({
-        cursorState: initialCursorState,
-        isGuideActive: false,
-    }),
     restoreProjectWindow: () => set((current) => ({
         lastExpandedWindowMode: current.windowMode === "maximized" ? "normal" : current.lastExpandedWindowMode,
         windowMode: current.windowMode === "minimized" ? current.lastExpandedWindowMode : "normal",
     })),
-    setCursorState: (cursorState) => set((current) => ({
-        cursorState: typeof cursorState === "function" ? cursorState(current.cursorState) : cursorState,
-    })),
-    setGuideActive: (isGuideActive) => set({
-        isGuideActive,
-    }),
 }));
